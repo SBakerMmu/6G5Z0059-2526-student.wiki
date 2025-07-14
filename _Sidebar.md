@@ -1,0 +1,20 @@
+# Contents
+
+- [Introduction](Home)
+- [Java recap](Javarecap)
+- [Single class design (1): Access control](Singleclassdesign01)
+- [Single class design (2): Contracts](Singleclassdesign02)
+- [Single class design (3): Value Objects](Singleclassdesign03)
+- [Polymorphism](Polymorphism)
+- [Handling variation using a Strategy](Strategy)
+- [More ways of handling variation](Variations)
+- [Patterns for creating Objects](Factories)
+- [Adding or changing behavior with Pipelines](Pipelines)
+- [Adding or changing behavior with Observers](Observers)
+- [Undoing operations using Commands](Commands)
+- [Designing with multiple classes (1): Maintainable Code](MultiClassDesign01)
+- [Designing with multiple classes (2): Patterns](MultiClassDesign02)
+- [Managing states](States)
+- [Documenting software design](Documentation)
+- [Design thinking and problem-solving with OODA loops](OODALoops)
+
