@@ -2,7 +2,7 @@
 
 We have categorised operations as being either **commands** (an operation which changes the state of the object) or **queries** (an operation that returns a value but does not change the object).
 
-Sometimes we want to **undo** the effects of a command operation ( Queries make no changes, there is no need to undo a Query). Application such as text editors, word processors or graphics programmes support an undo feature that allow you to undo multiple commands, possibly all the way back to the last time you saved a file.
+Sometimes we want to **undo** the effects of a command operation (Queries make no changes, there is no need to undo a Query). Applications such as text editors, word processors or graphics programs support an undo feature that allows you to undo multiple commands, possibly all the way back to the last time you saved a file.
 
 Imagine we have a class with a method that updates a single integer value. We instantiate the class to create an object, and then request an operation to add to that value.
 
@@ -121,7 +121,7 @@ while(!history.empty())
 
 ```
 
-How the undo is performed depends on the application - in this example we stored the argument(s), but the command object could capture the state of a system before the operation is executed, and then restore the system state to its previous position as an undo.
+How the undo is performed depends on the application—in this example we stored the argument(s), but the command object could capture the state of a system before the operation is executed, and then restore the system state to its previous position as an undo.
 
 This is called the **Command** pattern. We create a class that holds a reference to the object we want to invoke the operation on (the **Receiver**) along with any argument(s) we want to use on the operation.
 
@@ -129,7 +129,7 @@ All these command classes implement a common interface (The `Command` interface 
 
 The Command pattern separates making the decision about receivers and arguments from the invocation, which means that Invoker and Receiver don't need to know about each other, promoting flexibility and maintainability.
 
-The Command pattern is widely used in textual and graphical UI menus. The menu can be created with each menu item attached to a Command object. When the user selects an item from the menu, just call the `execute()` method on the attached command object.
+The Command pattern is widely used in textual and graphical UI menus. The menu can be created with each menu item attached to a Command object. When the user selects an item from the menu, call the `execute()` method on the attached command object.
 
 For example, assume we have Cut, Copy and Paste classes the implement the Command interface.
 
@@ -144,7 +144,7 @@ menu.put("Paste", new PasteCommand());
 //User selects item from the menu
 String selection = "Copy";
 
-//Execute the command 
+//Execute the command
 menu.get(selection).execute();
 ```
 It is the program's decision as to what menu options are shown to the user, it is the user's decision as to which command they want to be executed.
@@ -155,12 +155,12 @@ In the general case the Command interface has an `execute()` method, and may hav
 
 ```mermaid
 classDiagram
- 
+
  class Command {
     <<interface>>
     execute() void
   }
- 
+
   class Invoker {
     command: Command
     setCommand(command: Command) void
@@ -187,7 +187,7 @@ classDiagram
 
 A **Composite** command encapsulates multiple Command objects, so that the invoker is unaware if it's invoking none, one or many (`0..*`) operations.
 
-The composite implements the same Command interface with the `execute()` and `undo()` methods, but just applies the operations to a list of Command objects. Note the use of the reversed list for the undo, as operations should be undone in the reserve order to the order they were applied. 
+The composite implements the same Command interface with the `execute()` and `undo()` methods, but just applies the operations to a list of Command objects. Note the use of the reversed list for the undo, as operations should be undone in the reserve order to the order they were applied.
 
 
 ```Java
@@ -246,13 +246,13 @@ private static void undoCommand(Command command) {
 In this example we with work the command interface via the `executeCommand` and `undoCommand` static functions, and do not care if the concrete object is a composite command or a single command.
 
 ## The Composite Pattern
-The ability for a client to work with either a single instance or list of instances in a uniform way is a very common requirement. 
+The ability for a client to work with either a single instance or list of instances in a uniform way is a common requirement.
 
-In a tree structure a node could be a leaf (i.e. a node without children), or a node with children. A client probably wants to deal with both types of nodes the same way.
+In a tree structure, a node could be a leaf (i.e., a node without children), or a node with children. A client probably wants to deal with both types of nodes the same way.
 
-If we take our Menu structure example, a menu item can either be a standalone menu item or a sub menu (a named list of menu items) which form a tree structure.
+If we take our Menu structure example, a menu item can either be a standalone menu item or a submenu (a named list of menu items) which form a tree structure.
 
-The  generic thing we want to do is display a menu item regardless if is a leaf or a sub menu. As ever, we start with an interface that is implemented by either leafs or sub-menus.
+The generic thing we want to do is display a menu item regardless if it is a leaf or a submenu. As ever, we start with an interface implemented by either leaf items or submenus.
 
 ```Java
 interface MenuItem {
@@ -260,7 +260,7 @@ interface MenuItem {
 }
 ```
 
-The interface is implemented using an abstract superclass, and concrete leaf and composite classes. 
+The interface is implemented using an abstract superclass, and concrete leaf and composite classes.
 
 ```Java
 
@@ -356,7 +356,7 @@ menu.display();
 //       Paste as Plain Text
 //    Delete
 ```
-The general form of the Composite pattern is shown here, but in practice there are many different ways of implementing the Composite pattern. The unifying theme is that the API that the client sees is the same regardless if the object the client is using is a leaf or a composite, and that composites can be made up of more leaves and more composites.  
+The general form of the Composite pattern is shown here, but in practice, there are many different ways of implementing the Composite pattern. The unifying theme is that the API that the client sees is the same regardless if the object the client is using is a leaf or a composite, and that composites can be made up of more leaves and more composites.
 
 ```mermaid
 classDiagram

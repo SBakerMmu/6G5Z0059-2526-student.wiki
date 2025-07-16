@@ -1,6 +1,6 @@
-# Software Design and Architecture 2024-25
+# 6G5Z0059 Software Design and Architecture 2025-26
 
-This resource is a companion to the Manchester Metropolitan University Department of Computing and Mathematics **Software Design and Architecture Module** (6G5Z0039).
+This resource is a companion to the Manchester Metropolitan University Department of Computing and Mathematics **Software Design and Architecture Module (DTS)** (6G5Z0059).
 
 ## Pre-requisites
 The examples are in Java, so you will need Java programming knowledge to the level of Advance Programming (6G5Z0041) and an Integrated Development Environment.

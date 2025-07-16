@@ -1,2 +1,2 @@
-© 2024 Manchester Metropolitan University, all rights reserved.
+© 2024-25 Manchester Metropolitan University, all rights reserved.
 
