@@ -150,7 +150,7 @@ class SingleEventStateMachine {
 This example produces the output
 
 ```Java
- SingleEventStateMachine singleEventStateMachine = new SingleEventStateMachine();
+SingleEventStateMachine singleEventStateMachine = new SingleEventStateMachine();
 singleEventStateMachine.forward();
 singleEventStateMachine.forward();
 singleEventStateMachine.forward();
