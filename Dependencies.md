@@ -1,0 +1,444 @@
+﻿# Dependencies
+
+A **Dependency** is a general term for any relationship between two types where the *client* type makes use of the services provided a *supplier* type to implement its behavior.
+
+The client needs the dependency to function, but a change in the supplier might require a change to the client.
+
+> ⚠ Technically we are talking about a **usage** dependency in that the client uses the supplier. The UML keyword is `<<use>>`. Other kinds of dependencies exist which we will ignore for now.
+
+Take for example some code using the Java String class
+
+```Java
+
+String string1 = "abc";
+String string2 = "def";
+String string3 = string1.concat(string2);
+// string3 = "abcdef"
+```
+
+Here the code has a dependency on the String class, specifically the String constructor because behind the scenes, the compiler converts `String string1 = "abc";` into
+```Java
+char data[] = {'a', 'b', 'c'};
+String string1 = new String(data);
+```
+and the `concat(String str)` method, which returns a string that represents the concatenation of the string and the string passed as argument.
+
+Changes to the name of the String class or changes to the signatures of these String methods will break the client code, but would at least be picked up by the compiler. Changes to the implementation (for example, if the concat method started putting a hyphen between the two strings so it returned `abc-def`) would only be picked up in testing or when the product failed in use.
+
+We don't worry about this dependency because the Java String class is very stable. We can safely depend on classes in the main Java class libraries because they are highly stable, and any changes are very rare and very controlled.
+
+** Volatile Dependencies **
+
+Going back to our E-Commerce example, assume that having put products into an e-commerce basket, we want to take payment via a credit card.
+
+> In a real service we would create a ValueObject representing a CreditCard that validated and held the card number and expiry properties
+
+```Java
+class RealCreditCardService {
+
+    public RealCreditCardService() {
+    }
+
+    public void takePayment(double amount, String cardNumber, int expiryYear, int expiryMonth) {
+        // Actually charge card through integration with payment processor
+    }
+}
+
+
+
+class Basket {
+
+    final RealCreditCardService creditCardService;
+
+    public Basket() {
+        this.creditCardService = new RealCreditCardService();
+    }
+
+    double getTotal() {
+        //Get sum total of goods, tax and delivery
+        return 100.0d;
+    }
+
+    public void chargeCreditCard(String cardNumber, int expiryYear, int expiryMonth) {
+        creditCardService.takePayment(getTotal(), cardNumber, expiryYear, expiryMonth);
+    }
+}
+```
+
+We would create a basket as part of our process in our website code.
+
+```Java
+Basket basket = new Basket();
+//put things in basket
+//ask customer for credit card info
+basket.chargeCreditCard(" 4111 1111 1111 1111", 2028, 12);
+
+```
+Note how the dependencies match the natural order of the calls:
+
+`Website (the outmost controlling thing) -> Basket -> CreditCardService`
+
+However, the problem comes when we want to write tests for the Basket class. The Basket has a dependency on a concrete class implementing an integration with a real credit card processor. Every time we test the checkout process, we will require a real credit card, and if we run enough tests we will use up all the credit available on the credit card. My Basket class is not very **testable** because of its dependencies.
+
+What I want to do is create a 'fake' credit card service that I can use for testing purposes,for example writing different test-specific services that approve a card, decline a card or simulate a failure due to a network error.
+
+Now my dependency becomes **volatile**, I know in advance that I need to change behaviour between testing and production.
+
+We can make our classes more **testable** by making the client depend on an `interface`. When we create the dependency as an interface rather than using a concrete class, we postpone the decision as to what concrete class we are going to use as the supplier. This is invaluable in testing because:
+
+1. You are no longer having to provide real credit card data and end up charging real credit cards.
+2. You can write different test-specific concrete classes and use them to support various test scenarios.
+
+The first step is for the client (in this case the Basket) to define the interface it wants to depend on.
+
+``` Java
+interface AbstractCreditCardService {
+     void takePayment(double amount, String cardNumber, int expiryYear, int expiryMonth);
+}
+```
+
+Basket now depends on the interface rather than a concrete class. The UML notation for a depdendency is a dashed line from the client to the supplier with an arrowhead pointing at the supplier. There can be a keyword applied to show what kind of dependency is taken.
+
+
+```mermaid
+
+classDiagram
+    direction LR
+
+    %% Interface definition
+    class AbstractCreditCardService {
+        <<interface>>
+        takePayment(double amount, String cardNumber, int expiryYear, int expiryMonth) : void
+    }
+
+    %% Dependent Class definition
+    class Basket {
+    %% An attribute that holds an instance of IVehicle
+        creditCardService: AbstractCreditCardService
+        chargeCreditCard() : void
+    }
+
+    %% Dependency relationship (Class --> Interface)
+    Basket ..> AbstractCreditCardService : << use >>
+```
+
+```Java
+class Basket {
+
+    final AbstractCreditCardService creditCardService;
+
+    public Basket(AbstractCreditCardService creditCardService) {
+
+        this.creditCardService = creditCardService;
+    }
+
+    double getTotal() {
+        //Get sum total of goods, tax and delivery
+        return 100.0d;
+    }
+
+    public void chargeCreditCard(String cardNumber, int expiryYear, int expiryMonth) {
+        creditCardService.takePayment(getTotal(), cardNumber, expiryYear, expiryMonth);
+    }
+}
+```
+In the production code, we will use a concrete instance of ReadCreditCardService as the supplier.
+
+```Java
+class RealCreditCardService implements AbstractCreditCardService {
+
+    public RealCreditCardService() {
+    }
+
+    public void takePayment(double amount, String cardNumber, int expiryYear, int expiryMonth) {
+        // Actually charge card through integration with payment processor
+    }
+}
+```
+but when testing we can create a Basket class using test classes which (for example) mimic failed or successful payments.
+
+```Java
+
+class FailingCreditCardService implements AbstractCreditCardService {
+
+    @Override
+    public void takePayment(double amount, String cardNumber, int expiryYear, int expiryMonth) {
+        //simulate a failed attempt to take payment
+    }
+}
+
+class SucceedingCreditCardService implements AbstractCreditCardService {
+
+    public SucceedingCreditCardService() {
+    }
+
+    public void takePayment(double amount, String cardNumber, int expiryYear, int expiryMonth) {
+        //simulates a successful attempt to take payment
+    }
+}
+```
+
+To test, we create an instance of Basket takes whichever concrete class makes sense for the test we are trying to perform.
+
+```Java
+AbstractCreditCardService testService = new FailingCreditCardService();
+Basket basket = new Basket(testService);
+//put things in basket
+basket.chargeCreditCard(" 4111 1111 1111 1111", 2028, 12);
+```
+
+By making Basket depend on an `AbstractCreditCardService` we have gained the ability to vary the concrete supplier so that we can support different test cases. If this looks like the **Strategy** pattern it is -  but rather than varying concrete implementations in our production code to deal with variation in algorithm, we are varying concrete implementations to support testing by creating concrete implementations specifically for test scenarios such as the `takePayment` method call failing.
+
+> ☑ To make classes more testable, when your class takes a dependency on a concrete class (this could be that the class is holding a reference to a concrete class, or a reference to a concrete class passed as a method parameter) consider replacing the concrete class with an interface. Then you can create different concrete classes that implement that interface to support a variety of test cases.
+
+We only need to do this when the thing we are depending upon is going to change. When we consider testability, more of our dependencies become volatile (subject to change) rather than stable because we want to provide test case specific versions of those dependencies. A good example of what would normally be stable but needs to be changed for testing is the use of time.
+
+Going back to our basket `takePayment` method, we will want to validate the card expiry date provided as month and year. The code might look something like this.
+
+```Java
+public void takePayment(double amount, String cardNumber, int expiryYear, int expiryMonth) {
+
+    LocalDateTime now = LocalDateTime.now();
+    if (expiryYear > now.getYear() || (expiryYear == now.getYear() && expiryMonth >= now.getMonthValue())) {
+
+    }
+}
+```
+The problem here is that my client class (the Basket in this case) has coupled to a concrete supplier class that can only return the time in the local time zone according to the system clock of the machine the code is running. This is fine for production use where we always want to compare against current time, but bad for testing where we want to run tests with where cards pass or fail the expiry check. A analogous situation would arise if we provided a discount code that had an expiry date.
+
+The solution is to replace the concrete class with an interface. To test for credit card expiry we only need a year and month value, so we might call the interface YearMonthProvider. As we did with the CreditCardService, we can now create real and test implementations of the YearMonthProvider interface.
+
+```Java
+
+interface YearMonthProvider {
+    getYear();
+    getMonth();
+}
+
+
+class TestYearMonthProvider implements YearMonthProvider {
+    private final LocalDate currentDate;
+
+    public TestYearMonthProvider(LocalDate currentDate) {
+        this.currentDate = currentDate;
+    }
+
+    @Override
+    public int getYear() {
+        return currentDate.getYear();
+    }
+
+    @Override
+    public int getMonth() {
+        return currentDate.getMonthValue();
+    }
+}
+
+class RealYearMonthProvider implements YearMonthProvider {
+
+    @Override
+    public int getYear() {
+        return LocalDate.now().getYear();
+    }
+
+    @Override
+    public int getMonth() {
+        return LocalDate.now().getMonthValue();
+    }
+}
+```
+Usage
+
+```Java
+public void takePayment(double amount, String cardNumber, int expiryYear, int expiryMonth, YearMonthProvider provider) {
+
+    if (expiryYear > provider.getYear() || (expiryYear == provider.getYear() && expiryMonth >= provider.getMonthValue())) {
+
+    }
+}
+```
+
+There is an industry term **flaky tests** for tests that sometimes pass and sometimes fail when the code under test has not changed. The cause is often that the code under test has a dependency on something that is **non-deterministic**  - has different behavior every time you run the test. Common sources of non-deterministic behavior are looking up time, looking up some form of system configuration and use of random numbers.
+
+> ☠ Do not take dependencies on concrete classes that have **non-deterministic** behavior - time being a good example. Always create a provider interface so that you can substitute the real non-deterministic thing for a provider under your control.
+
+
+## The Dependency Inversion Principle (DIP)
+
+A simple interpretation of the Dependency Inversion Principle is that clients should depend on an `interface` or `abstract` classes rather than concrete classes. When a client depends on an interface then it is not coupled to any particular supplier, so we can change the concrete supplier at runtime - very useful for handling variation in algorithms (which we saw with the Strategy pattern) and substituting test versions in testing scenarios.
+
+When a client uses (depends on) a concrete supplier, the API the client uses is defined by the supplier - the client is *forced* to use the supplier's API. When we change this so that the client uses (depends on) an interface it is the client that defines the interface that it needs, and it is now the supplier class that is forced to use the client's interface declaration.
+
+It is this inversion of the direction of the dependency that gives the principle its name. In our example the definition of `AbstractCreditCardService` is controlled by the client (in this case a Basket) because it is the Basket that determines the requirements for the interface. Now instead of the Basket having a dependency on `RealCreditCardService`, `RealCreditCardService` and all the other concrete implementations depend on  `AbstractCreditCardService`, so now the suppliers depend on the client, rather than the other way around. The normal dependency relationship is inverted.
+
+This applies not only to individual classes but to Java packages as well. If I have a concrete dependency from Basket to RealCreditCardService, the Java package containing the `Basket` class has a concrete dependency on the package containing the `RealCreditCardService` class. You know you have a package dependency where you see an `import` statement or a fully qualified class name. If we invert the dependencies then the package with the `RealCreditCardService` depends on the package containing the `Basket` class. This means we can have different packages for real and test implementations of the `AbstractCreditCardService` interface, which keeps the two codebases separated. We can swap between real and test implementations by swapping Java packages.
+
+The full definition of the Dependency Inversion Principle is in Martin and Martin (2007 p 154):
+
+- High-level modules should not depend on low-level modules. Instead, they should depend on abstractions.
+- Abstractions should not depend on details. Details should depend on abstractions.
+
+In the first sentence and in our context, module means Java class or package. High-level and low-level are the positions in the call chain. In the example without dependency inversion a method in the `Basket` class methods on `RealCreditCardService` - Basket is higher in the call chain. **Abstractions** mean Java interfaces or abstract classes. By introducing AbstractCreditCardService both `Basket` and `RealCreditCardService` now depend on the abstract `AbstractCreditCardService` interface.
+
+The second sentence is a way of saying that the abstraction we make (in Java the `interface` we design) should not be influenced by implementation detail, instead the implementation detail should depend on the abstraction we have designed. Take the example where we tested the credit card expiry date. The general idea is that we confirm the credit card date is valid, but the initial implementation was very coupled and dependent on a specific way of doing this using the `LocalDateTime` class (the detail). The idea of testing a credit card expiry date only really needs a year and month value which is reflected in the `interface`. We now write a detail class that happens to use `LocalDateTime`, but only exposes the year and month value as required by the abstraction.
+
+>⚠ You may also see the principle being explained in terms of **Policy** and **Mechanism**, or **Policy** and **Detail**. **Policy** is the same as **Abstraction** - a Policy class embodies the high-level business rules and goals. **Mechanism** or **Detail** means the lower level concrete implementation details.
+
+## The Adaptor Pattern
+
+If our higher level modules define Java interfaces, and we want to provide implementations using lower level detail classes such as libraries (including the Java standard library) or other code not under our control, it is highly likely that the API of the lower level detail classes you want to use will not be an exact match for the `interface` defined by the higher level module.
+
+We can solve this problem using a common design pattern called the **Adaptor Pattern**. The adaptor pattern solves the problem when you want to use an existing class, but its API does not match the API you need (Gamma *et al.* 1994 p139).
+
+Let us for example say that we have a library that contains a class that provides highly accurate real time clock information from some atomic clock source on the internet, but returns the current time as the number of milliseconds since the Unix epoch (Unix represents time as number using 0 to mean January 1, 1970, 00:00:00 UTC).
+
+The API for the class is simple:
+
+```Java
+class AtomicTimeSource
+{
+    public long getTimeInMs();
+}
+```
+
+We want to use this to get the current Year and Month for our credit card validation example, but the interface we require is:
+
+```Java
+interface YearMonthProvider {
+    int getYear();
+    int getMonth();
+}
+```
+
+We write an **Adaptor** class that converts from the API of the AtomicTimeSource to the API expected by our credit card validation.
+
+```Java
+class AtomicTimeSourceAdaptor implements YearMonthProvider {
+
+    private final AtomicTimeSource source;
+
+    public AtomicTimeSourceAdaptor(AtomicTimeSource source) {
+        this.source = source;
+    }
+
+
+    @Override
+    public int getYear() {
+        long  timeInMs  = source.getTimeInMs();
+        //logic to convert to year
+        return 0;
+    }
+
+    @Override
+    public int getMonth() {
+        long timeInMs = source.getTimeInMs();
+        //logic to convert to month
+        return 0;
+    }
+}
+```
+
+In its general form an **Adaptor** adapts an **Adaptee** to a **Target** interface.
+
+```mermaid
+classDiagram
+
+    class Target {
+        operation()
+    }
+
+    <<interface>> Target
+
+    class Adaptee {
+        operation2()
+    }
+
+    class Adaptor {
+        Adaptee adaptee
+        operation()
+    }
+
+    Adaptor ..|> Target
+    Adaptor .. Adaptee
+```
+
+Start with the Target interface - in this example the interface has a single method `void operation()`;
+
+```Java
+interface Target {
+    void operation();
+}
+```
+
+Assume the class we want to adapt is called `Adapatee` and has a single method `void operation2()`;
+
+```Java
+class Adaptee {
+     public void operation2() {
+        //actual operation
+    }
+}
+```
+
+Create an adaptor that aggregates the adaptee, as we saw with the Decorator. The adaptor will always forward on the call to the adaptee, but do whatever is necessary to convert the requested operation into an  operation that is legal for the adaptee.
+
+```Java
+class Adapter implements Target {
+
+    final Adaptee adaptee;
+
+    Adapter(Adaptee adaptee) {
+        this.adaptee = adaptee;
+    }
+
+    @Override
+    public void operation() {
+        //do whatever is necessary to convert the operation() call to a call to operation2() on the adaptee interface
+        adaptee.operation2();
+    }
+}
+```
+
+The client calls the adapter, which in turn calls the relevant method(s) on the adaptee.
+
+```Java
+Adaptee adaptee = new Adaptee();
+Target target = new Adapter(adaptee);
+//ends up calling operation2() on the adaptee
+target.operation();
+ ```
+The adapter aggregates the adaptee and implements whatever logic is necessary to convert between the required operations on the target and the available operations of the adaptee.
+
+
+## Other Kinds of dependencies in software design
+
+Discuss other forms of dependencies in software
+
+A `<<call>>` dependency exists when a method in one class calls an operation in another. Recall that getting or setting field values and invoking methods are all operations.
+
+A `<<create>>` dependency exists when a class creates instances of another class - A factory class depends on the concrete classes it creates.
+
+A `<<instantiate>>` dependency exists when a method creates instances of another class - A method depends on the concrete classes it creates.
+
+Discuss **realize** as a form of dependency - the implementation of a specification, such as a class implementing an interface. The implementing class must support all the operations on the interface but also implement the semantics (this is the LSP, see substitutability)
+
+Discuss **association** as being a form of dependency - a run time link being two objects, implies both use and reference
+
+Discuss **generalisation** as being form of dependency, the subclass depends on the properties and methods of all the superclasss (the ancestors). Changes to any ancestor (one of the superclasses) could affect any descendents (subclasses)
+
+## Package Dependencies
+
+Discuss the Java Package model and the fact that when you create a dependency on >= 1  class from a package, you create a dependency on the package, therefore know where the package comes from and how stable it is.
+
+Discuss how Maven imports packages and how these are resolved at runtime on the classpath.
+
+## DI Containers
+
+Use of main() function as the dependency configurator to inject dependencies via constructors. T
+
+Use of abstract factory pattern where the client needs to instantiate volatile dependencies - inject factories via constructors
+
+Use of Spring as a DI container to manage the configuration and perform the composition
+
+
+
