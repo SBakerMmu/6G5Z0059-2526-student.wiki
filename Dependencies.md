@@ -2,9 +2,10 @@
 
 A **Dependency** is a general term for any relationship between two types where the *client* type makes use of the services provided a *supplier* type to implement its behavior.
 
-The client needs the dependency to function, but a change in the supplier might require a change to the client.
+- The client uses the dependency for its full implementation.
+- However, a change in the supplier might require a change to the client.
 
-> ⚠ Technically we are talking about a **usage** dependency in that the client uses the supplier. The UML keyword is `<<use>>`. Other kinds of dependencies exist which we will ignore for now.
+> ⚠ Technically we are talking about a **usage** dependency in that the client uses the supplier. The UML keyword is `<<use>>`. Other kinds of dependencies exist which we cover later.
 
 Take for example some code using the Java String class
 
@@ -25,9 +26,43 @@ and the `concat(String str)` method, which returns a string that represents the 
 
 Changes to the name of the String class or changes to the signatures of these String methods will break the client code, but would at least be picked up by the compiler. Changes to the implementation (for example, if the concat method started putting a hyphen between the two strings so it returned `abc-def`) would only be picked up in testing or when the product failed in use.
 
-We don't worry about this dependency because the Java String class is very stable. We can safely depend on classes in the main Java class libraries because they are highly stable, and any changes are very rare and very controlled.
+In UML a dependency is shown as a dashed arrow from the client to the supplier, the arrowhead points at the thing being depended upon (the supplier).
 
-** Volatile Dependencies **
+```mermaid
+
+classDiagram
+    direction LR
+
+    class Client
+    class Supplier
+
+    Client ..> Supplier
+```
+
+You cannot write any meaningful software without depending on other classes or (at a higher level) packages (libraries), so you cannot avoid dependencies, but there are some ways to mitigate the risk of using a dependency.
+
+We have different strategies depending on if we hope the dependency won't change or if we know the dependency will change.
+
+**Encapsulation and the SRP**
+
+The first defense is that any code you write uses encapsulation and the single responsibility principle.
+
+- Classes encapsulate changeable implementation detail behind long-lasting APIs that have been designed to have a contract that is less likely to change. In Java we use the private and package private access specifiers
+- Classes that only have one reason to change (The Single Responsibility Principle) so that if a supplier class does have to change, fewer clients are affected.
+
+**Stable Dependencies**
+
+We use a large number of Java classes written by others. When using libraries the standard Java class library, we can assume that these dependencies are **stable**, i.e. they won't change.
+
+For example we don't worry about our dependency on the Java String class because is very stable. And any changes to this class are very rare and very controlled.
+
+> Sometimes you will see a class or method has been **deprecated**, and the documentation says you should use an alternative.
+> **Deprecated** means that the class or method is no longer recommended for use and may be removed in future versions of the software or API.
+> This is one way that change happens in a stable way - the original code is left unchanged, but the library providers are telling developers that they should avoid using the deprecated feature and use the new alternative instead. This is also a warning and that they should migrate their existing client code to the use the new replacement instead.
+
+**Volatile Dependencies**
+
+Volatile dependencies are dependencies we know (or at least suspect) will change. Will will a technique to mitigate this called **Dependency Inversion**.
 
 Going back to our E-Commerce example, assume that having put products into an e-commerce basket, we want to take payment via a credit card.
 
@@ -410,28 +445,6 @@ target.operation();
 The adapter aggregates the adaptee and implements whatever logic is necessary to convert between the required operations on the target and the available operations of the adaptee.
 
 
-## Other Kinds of dependencies in software design
-
-Discuss other forms of dependencies in software
-
-A `<<call>>` dependency exists when a method in one class calls an operation in another. Recall that getting or setting field values and invoking methods are all operations.
-
-A `<<create>>` dependency exists when a class creates instances of another class - A factory class depends on the concrete classes it creates.
-
-A `<<instantiate>>` dependency exists when a method creates instances of another class - A method depends on the concrete classes it creates.
-
-Discuss **realize** as a form of dependency - the implementation of a specification, such as a class implementing an interface. The implementing class must support all the operations on the interface but also implement the semantics (this is the LSP, see substitutability)
-
-Discuss **association** as being a form of dependency - a run time link being two objects, implies both use and reference
-
-Discuss **generalisation** as being form of dependency, the subclass depends on the properties and methods of all the superclasss (the ancestors). Changes to any ancestor (one of the superclasses) could affect any descendents (subclasses)
-
-## Package Dependencies
-
-Discuss the Java Package model and the fact that when you create a dependency on >= 1  class from a package, you create a dependency on the package, therefore know where the package comes from and how stable it is.
-
-Discuss how Maven imports packages and how these are resolved at runtime on the classpath.
-
 ## DI Containers
 
 Use of main() function as the dependency configurator to inject dependencies via constructors. T
@@ -441,4 +454,182 @@ Use of abstract factory pattern where the client needs to instantiate volatile d
 Use of Spring as a DI container to manage the configuration and perform the composition
 
 
+## Other Kinds of dependencies in software design
+
+There are many different kinds of dependency relationships in software. Some selected examples.
+
+### Call Dependencies
+
+A `<<call>>` dependency exists when a method in one class calls an operation in another. Recall that getting or setting field values and invoking methods are all operations.
+
+For example if a method in the Client class calls an operation of the Supplier class.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Client {
+    }
+
+    class Supplier {
+    }
+
+    Client ..> Supplier : << calls >>
+```
+You would need some additional documentation to describe which method in the Client class calls which operation of the Supplier class.
+
+### Creation Dependencies
+
+A `<<create>>` dependency exists when a class creates instances of another class.
+
+For example an abstract factory class depends on the concrete classes it creates.
+
+For example the Client class uses a Factory, the Factory has a `<<create>>` dependency on all the concrete classes it creates (in this example ConcreteClassA and ConcreteClassB)
+
+```mermaid
+classDiagram
+    direction LR
+    class Factory {
+    }
+    class AbstractType  {
+    }
+
+    class ConcreteClassA {
+    }
+
+    class ConcreteClassB {
+        +draw()
+    }
+
+    class Client {
+    }
+
+    %% Realization (implements) relationship
+    AbstractType <|-- ConcreteClassA
+    AbstractType <|-- ConcreteClassB
+
+    %% <<create>> dependencies: ShapeFactory creates instances of Circle and Square
+    Factory ..> ConcreteClassA : << create >>
+    Factory ..> ConcreteClassB : << create >>
+
+    %% Client uses the ShapeFactory to get Shapes
+    Client ..> Factory : << use >>
+```
+### Instantiation Dependencies
+
+A `<<instantiate>>` dependency exists when a method of one class creates instances of another class.
+
+In this example a method in the Client class instantiates an instance of the Supplier class.
+
+````mermaid
+classDiagram
+    direction LR
+
+    class Client {
+    }
+
+    class Supplier {
+
+    }
+
+    Client ..> Supplier : << instantiate >>
+````
+As before you would need some additional documentation to describe which method in the Client class instantiates the Supplier class.
+
+### Realization Dependencies
+
+A realization dependency exists between a specification and an *implementation* of the specification. If the specification changes, then the implementations will need to change.
+
+For example, a Java concrete class that implements an interface *realizes* the interface. The realization is shown as a dashed line with a triangle point to the supplier of the specification.
+
+```mermaid
+classDiagram
+direction LR
+
+    %% Define the Interface
+    class Specification {
+        <<interface>>
+    }
+
+    %% Classes that Realize the Interface
+    class ConcreteClass {
+        +getPageCount(): int
+    }
+
+
+    %% A Client Class
+    class Client {
+    }
+
+    %% Realization Relationships:
+    %% Document realizes Specification
+    ConcreteClass ..|> Specification
+
+    %% Client depends on the Specification interface (polymorphism)
+     Client ..> Specification
+
+```
+Note that both the ConcreteClass and the Client both depend on the specification. The Client uses the Specification to do some work, the ConcreteClass realizes the Specification. If the Specification changes then all concrete implementations of the specification and all clients of the specification will be affected.
+
+This is one reason why getting the design of specifications correct is so important.
+
+### Generalisation Dependencies
+
+In Java, a superclass is a generalization of its subclasses. The subclass depends on all the public or protected members of all the direct superclass, and all the public or protected members of any ancestors of the superclass. Changes to any ancestor (one of the superclasses) could affect any descendants (subclasses).
+
+In UML the generalisation relationship is shown as solid line with a hollow triangle pointing to the superclass.
+
+```mermaid
+
+classDiagram
+    direction LR
+
+    class Superclass {
+    }
+
+    class Subclass {
+    }
+
+
+
+    %% Generalization (Inheritance) relationship
+    %% Car is a Vehicle
+    Superclass <|-- Subclass
+
+
+```
+
+
+### Association Dependencies
+
+Associations are a specific type of dependency. An association between two classes indicates that a client class has a `<< use >>` dependency on the supplier class AND there a link made at runtime made between an instance of the client class and an instance of the supplier class.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Client {
+        List< Supplier > suppliers
+    }
+
+    class Supplier {
+    }
+
+    Client -- "0..*" Supplier
+```
+
+In this example the Client client class has an association with zero to many (0..*) Suppliers.
+
+In Java the link is maintained in an **instance variable** of type List<Supplier>.
+
+## Package Dependencies
+
+When you take a dependency on even a single class from another Java package, you create a dependency on the package. Furthermore, you also have a dependency on all the packages that the first package took and so on.
+
+For example, if you take a dependency on a class from  Library A, and Library A, in turn, depends on Library B.
+
+You have a direct dependency on Library A.
+You have a **transitive** dependency on Library B.
+
+A **transitive** relationship is a relationship that "carries through" or "passes across" indirectly through an intermediate step. In this case, we didn't directly state know that your project needs Library B, the dependency 'passes through' Library A.
 

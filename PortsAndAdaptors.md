@@ -8,6 +8,8 @@ TODO: This might be better to call this the domain code to align with clean arch
 
 To be useful, our application needs to deal with technology for things like user interfaces, databases, files, REST APIs. Define the application + these technologies = the **system**.
 
+This is a dependency problem. If we take a direct dependency on these technologies, a change such as changing the database we are using or changeing our REST API structure could require a change in the application code.
+
 We want an architecture that
 
 - Prevents taking any direct dependencies on these technologies. The application code is written without reference to any particular technology or platform. The application is technology-agnostic.
