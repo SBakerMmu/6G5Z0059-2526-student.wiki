@@ -227,7 +227,7 @@ We now have a class that implements the `Provided` interface and uses the `Requi
 ### Step 4: Hide the implementation of the application code
 We obviously need a way to create the `ShippingCalculator` class and provide it with the `Required` interface, but the client should only know about the `Provided` interface.
 
-This is done by creating a factory that privately creates the `ShippingCalculator` class and provides it with the `Required` interface. This hides the implementation details from the client and allows the client to only depend on the `Provided` interface.
+This is done by creating a factory that privately creates the `ShippingCalculator` class and provides it with the `Required` interface. This hides the detail of which concrete class is used from the client and allows the client to depend only on the `Provided` interface and the factory.
 
 In this example, we have used the Java feature of allowing an interface to have a static method to create an instance of the interface. This is a helper method that creates the `ShippingCalculator` class and provides it with the `Required` interface. The `Required` interface has to be public, but the `ShippingCalculator` class and its constructor can now be private.
 
@@ -255,72 +255,103 @@ public interface Required {
 This class can use any technology to store the shipping charges, in this case we will use a simple class that provides the shipping charges from a map, but this could easily be replaced with a file or database lookup.
 
 ```Java
-    static class ShippingCostDatabase implements Required {
-    private final Map<Country, Double> costPerKgMap = new EnumMap<>(Country.class);
-    private final Map<Country, Double> minChargeMap = new EnumMap<>(Country.class);
+ static class ShippingCostDatabase {
 
-    public ShippingCostDatabase() {
-        costPerKgMap.put(Country.UK, 0.0);
-        costPerKgMap.put(Country.EUR, 1.25d);
-        costPerKgMap.put(Country.ROW, 5.5d);
+        final Map<Country, Double> costPerKgMap = new EnumMap<>(Country.class);
+        final Map<Country, Double> minChargeMap = new EnumMap<>(Country.class);
 
-        minChargeMap.put(Country.UK, 0.0);
-        minChargeMap.put(Country.EUR, 0.0);
-        minChargeMap.put(Country.ROW, 10.0);
+
+        public ShippingCostDatabase() {
+            costPerKgMap.put(Country.UK, 0.0);
+            costPerKgMap.put(Country.EUR, 1.25d);
+            costPerKgMap.put(Country.ROW, 5.5d);
+
+            minChargeMap.put(Country.UK, 0.0);
+            minChargeMap.put(Country.EUR, 0.0);
+            minChargeMap.put(Country.ROW, 10.0);
+        }
+    }
+```
+
+The database class has a different API to the one required by the application code, so we provide an adapter that implements the `Required` interface and adapts the `ShippingCostDatabase` class.
+
+```Java
+    static class ShippingCostDatabaseAdapter implements Required {
+
+    private final ShippingCostDatabase database;
+
+    public ShippingCostDatabaseAdapter(ShippingCostDatabase database) {
+        this.database = database;
     }
 
     @Override
     public double getMinCharge(Country country) {
-        return minChargeMap.get(country);
+        return database.minChargeMap.get(country);
     }
 
     @Override
     public double getCostPerKg(Country country) {
-        return  costPerKgMap.get(country);
+        return database.costPerKgMap.get(country);
     }
 }
 ```
-### Step 6: Configure the software product
+### Step 6: Provide a Command Line Interface (CLI) to interact with the application code
+
+To interact with the application code, we need a way for the user to provide input and see the output. In this example, we will use a simple command line interface (CLI) that prompts the user for input and displays the output.
+
+We are adapting the `Provided` interface to the needs of the user of the CLI.
+
+```Java
+ private static class ShippingCostCli {
+        private final Provided shippingCostCalculator;
+
+        private ShippingCostCli(Provided shippingCostCalculator) {
+            this.shippingCostCalculator = shippingCostCalculator;
+        }
+
+        void run() {
+
+            Scanner scanner = new Scanner(System.in); // Create a Scanner object
+
+            System.out.print("Select a country to ship to (UK, EUR, ROW): ");
+            String country = scanner.nextLine();
+            System.out.print("Enter the weight of the package in kg: ");
+            double weight = scanner.nextDouble();
+
+            switch (country.toLowerCase()) {
+                case "uk":
+                    System.out.format("Shipping cost to %s: %f%n", country, shippingCostCalculator.calculate(Country.UK, weight));
+                    break;
+                case "eur":
+                    System.out.format("Shipping cost to %s: %f%n", country, shippingCostCalculator.calculate(Country.EUR, weight));
+                    break;
+                case "row":
+                    System.out.format("Shipping cost to %s: %f%n", country, shippingCostCalculator.calculate(Country.ROW, weight));
+                    break;
+                default:
+                    System.out.println("Shipping to this country is not available.");
+            }
+            scanner.close(); // Close the scanner
+        }
+    }
+```
+
+### Step 7: Configure the software product
 
 We need another piece of code to decide which implementation of the `Required` interface to use, and to glue the provided interface up with a user interface. This is the code that configures the software product and is not part of the application code, nor it it part of the code that implements the `Required` interfaces - it is configuration code.
 
 In this example we are going to use the classic main() method to configure the software product.
 
 ```java
-    public static void main(String[] args) {
-        Required shippingCostDatabase = new ShippingCostDatabase(); // Create an instance of ShippingCostDatabase
-        Provided shippingCostCalculator = Provided.create(shippingCostDatabase); // Create an instance of Provided with the shipping cost database
-        run(shippingCostCalculator);
-    }
-```
-The `run` method is the code that interacts with the user, it is not part of the application code, nor is it part of the `Required` interface implementation.
-
-```java
-    private static void run(Provided shippingCostCalculator) {
-    Scanner scanner = new Scanner(System.in); // Create a Scanner object
-
-    System.out.print("Select a country to ship to (UK, EUR, ROW): ");
-    String country = scanner.nextLine();
-    System.out.print("Enter the weight of the package in kg: ");
-    double weight = scanner.nextDouble();
-
-    switch (country.toLowerCase()) {
-        case "uk":
-            System.out.format("Shipping cost to %s: %f%n", country, shippingCostCalculator.calculate(Country.UK, weight));
-            break;
-        case "eur":
-            System.out.format("Shipping cost to %s: %f%n",country, shippingCostCalculator.calculate(Country.EUR, weight));
-            break;
-        case "row":
-            System.out.format("Shipping cost to %s: %f%n", country, shippingCostCalculator.calculate(Country.ROW, weight));
-            break;
-        default:
-            System.out.println("Shipping to this country is not available.");
-    }
-    scanner.close(); // Close the scanner
+public static void main(String[] args) {
+    ShippingCostDatabase shippingCostDatabase = new ShippingCostDatabase(); // Create an instance of ShippingCostDatabase
+    Required shippingCostDatabaseAdapter = new ShippingCostDatabaseAdapter(shippingCostDatabase); // Create an adapter for the database
+    Provided shippingCostCalculator = Provided.create(shippingCostDatabaseAdapter); // Create an instance of Provided with the shipping cost database
+    ShippingCostCli cli = new ShippingCostCli(shippingCostCalculator); // Create an instance of the CLI
+    cli.run();
 }
 ```
-The `ShippingCalculator` application becomes a technology independent component, it **realizes** the `Provided` interface and **depends on** the `Required` interface.
+The `ShippingCalculator` application code becomes a technology independent component, it **realizes** the `Provided` interface and **depends on** the `Required` interface.
 
 Both the `Provided` and `Required` interfaces are the public interfaces to and from the application code, and they are defined and owned by the application code.
 
@@ -393,7 +424,77 @@ It is a separate piece of code that is responsible for configuring the software 
 
 Once the configurator has wired the application code and the adapters together, the application code can be used.
 
+## Shipping Charges as an example of Ports and Adapters Architecture
+
+In our example of Shipping Charge calculation
+
+The `Driving Actor` is the person using the application via the command line
+
+The `ShippingCostCli` class is the Driving Adapter, it interacts with the CLI user and calls the Driving Port to calculate the shipping charge.
+
+The `Provided` interface type is the Driving Port and defines the services that the application code provides to the outside world. In this example there is only one Java interface making up the Driving Port, but there could be multiple interfaces if the application code provides multiple services.
+
+The `ShippingCalculator` class is the Application Code, it implements the `Provided` interface and includes all the business logic to calculate the shipping charge.
+
+The `Required` interface type is the Driven Port, it adapts the interface that the application code defines to the needs of the Driven Actor. In this example there is only one Java interface making up the Driven Port, but there could be multiple interfaces if the application code needs multiple services from the outside world.
+
+The `ShippingCostDatabaseAdapter` class is the Driven Adapter, it implements the `Required` interface and adapts the `Required` interface to the needs of the Driven Actors.
+
+The `ShippingCostDatabase` class is the Driven Actor, it provides the shipping charges for each country. In this example, it is a simple class that uses a Map to store the shipping charges, but it could easily be replaced with a database or a file by writing a different Driven Adapter.
+
+The `Main` class is the Configurator, it is responsible for instantiating the application code and the adapters, and wiring them together. It creates an instance of the `ShippingCostDatabase`, creates an instance of the `ShippingCostDatabaseAdapter`, creates an instance of the `ShippingCalculator` and finally creates an instance of the `ShippingCostCli` and runs it.
+
+Once the Configurator has wired everything together the flow of execution starts with the Driving Actor `CLI user`, which uses the Driving Adaptor `ShippingCostCli`, which uses the Driving Port (the `Provided` interface), which in turn calls the Application Code `Shipping Calculator`. The application code then calls the Driven Port (the `Required` interface), which is implemented by a Driven Adaptor `ShippingCostDatabaseAdapter` that interacts with the Driven Actor `ShippingCostDatabase`.
+
+```mermaid
+
+flowchart TD
+    subgraph Driving Actors
+        DRIVING_ACTOR1[CLI User]
+    end
+
+    subgraph Driving Adapters
+        DRIVING_ADAPTER1[ShippingCostCli]
+    end
+
+    subgraph Driving Ports
+        DRIVING_PORT1[Provided]
+    end
+
+    subgraph Application Core
+        A[ShippingCalculator]
+    end
+
+    subgraph Driven Ports
+        DRIVEN_PORT1[Required]
+    end
+
+    subgraph Driven Adapters
+        DRIVEN_ADAPTER1[ShippingCostDatabaseAdapter]
+    end
+
+    subgraph Driven Actors
+        DRIVEN_ACTOR1[ShippingCostDatabase]
+    end
+
+
+    DRIVING_ACTOR1--> DRIVING_ADAPTER1
+
+    DRIVING_ADAPTER1--> DRIVING_PORT1
+
+    DRIVING_PORT1 --> A
+
+    A --> DRIVEN_PORT1
+
+    DRIVEN_PORT1 --> DRIVEN_ADAPTER1
+
+    DRIVEN_ADAPTER1 --> DRIVEN_ACTOR1
+
+```
+
 ## Flow of execution
+
+We can generalise the flow of execution in the Ports and Adapters architecture as follows:
 
 The flow of execution starts with the driving actor, which uses a driving adapter, which calls the driving ports, which in turn calls the application code. The application code then calls the driven ports, which are implemented by driven adapters that interacts with the driven actor.
 
@@ -457,19 +558,44 @@ flowchart TD
 
 ```
 
+## Relationship to Dependency Inversion Principle
 
+The Ports and Adapters architecture is a practical application of the Dependency Inversion Principle (DIP) we met earlier.
 
+The full definition of the Dependency Inversion Principle is in Martin and Martin (2007 p 154):
+
+- High-level modules should not depend on low-level modules. Instead, they should depend on abstractions.
+- Abstractions should not depend on details. Details should depend on abstractions.
+
+In our example above module means Java class or package. High-level and low-level are the positions in the call chain.
+
+The second sentence is a way of saying that the abstraction we make (in Java the `interface` we design) should not be influenced by implementation detail, instead the implementation detail should depend on the abstraction we have designed.
+
+The `ShippingCostCli` is higher (comes before) in the call chain than the `ShippingCalculator` class, but it does not depend on the concrete `ShippingCalculator` class, it depends on the `Provided` interface which is an abstraction defined by the application code. Both `ShippingCostCli` and the `ShippingCalculator` classes are details which depend on the abstract `Provided` interface. `ShippingCostCli` requires the `Provided` interface, `ShippingCalculator` realizes the `Provided` interface.
+
+The `ShippingCalculator` is higher (comes before) in the call chain than the `ShippingCostDatabaseAdaptor`, but it does not depend on the concrete `ShippingCostDatabaseAdaptor` class, it depends on the `Required` interface which is an abstraction defined by the application code. Both `ShippingCalculator` and the `ShippingCostDatabaseAdaptor` classes are details which depend on the abstract `Required` interface. `ShippingCalculator` requires the `Required` interface, `ShippingCostDatabaseAdaptor` realizes the `Required` interface.
+
+The Ports and Adapters architecture is a way of applying the Dependency Inversion Principle to the whole software product, not just to individual classes. It recognises adapters as a way of adapting different concrete implementations to the abstract interfaces defined by the application code.
+
+## Ports and Adapters and Separation of Concerns
+
+You might make the argument that you are never going to change the user interface or the database technology, so why bother with the Ports and Adapters architecture?
+
+- The architecture separates **concerns**. Separation of concerns is a design principle in software engineering that involves organizing the code so that each related collected of classes addresses a distinct responsibility or concern. This is the Single Responsibility Principle (SRP) but applied to larger sets of code, such as sets of classes in an architecture. The Ports and Adapters architecture is a way of achieving separation of the application code from the technology code. A developer working on a concern can focus on that just that concern, for example working purely on the application logic, without needing to understand how the user interface or database technology works.
+- If you want to test any non-trivial piece of application code, you want to automate some element of the testing rather than having to manually run the user interface or provide a 'real' database. The Ports and Adapters architecture working with a testing framework (such as JUnit) allows you to create tests against the driving ports and write test doubles (mocks, stubs, fakes) for the driven ports, allowing you to test the application code in isolation from any specific technology. The testing framework becomes the driving actor, and individual tests become driving adapters.
+
+The downside of the architecture is that it takes time to setup and adds more classes to the codebase, and so might be over complex for very simple applications. However, for any application that is going to grow in complexity or size these separation of concerns and testing benefits outweigh the initial complexity.
 
 ## Code structure for P&A
 
 Cockburn and Paz (2025 p. 76) suggests different folder structures depending on if the ports are declared with the application or (so that adaptors only have to depend on the ports) declared separately.
 ```Text
-App
+Application Code
 -- Driven Ports
 -- Driving Ports
 -- Application Code
-Driven Apaptors
-Driving Adaptors
+Driven Adapters
+Driving Adapters
 ```
 With separated port declarations
 
@@ -478,8 +604,8 @@ Application Code
 Ports
 -- Driven Ports
 -- Driving Ports
-Driven Apaptors
-Driving Adaptors
+Driven Adapters
+Driving Adapters
 ```
 Alternative names for Driving and Driven Ports would be Provided and Required
 
@@ -489,9 +615,8 @@ Application Code
 Ports
 -- Inbound Ports
 -- Outbound Ports
-Inbound Apaptors
-Outbound Adaptors
-Relationship
+Inbound Adapters
+Outbound Adapters
 ```
 
 ## Persistence Ports and Persistence Adaptors -The Repository Pattern
