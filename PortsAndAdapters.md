@@ -1,16 +1,14 @@
 ﻿# Ports and Adapters
 
-## Mixing of application code and technology code
+## The perils of mixing of application code and technology code
 
 We can now look at dependencies from an architectural standpoint. Architectural means looking at a higher level of abstraction than the individual class or a small group of classes, but instead think about whole sets of classes that work together to achieve a higher level of functionality.
 
 Let us define the term *application* code to mean the 'business logic', the classes and methods that implement just the application functionality.
 
-To be useful however, our application needs to deal with **technology** for things like user interfaces, databases, files, REST APIs.
+To be useful however, our application needs to deal with other technologies for things like user interfaces, databases, files, REST APIs. These technologies are the **infrastructure** we need to build a functional software product.
 
-The **application** together with these technologies is what makes up our software product.
-
-A problem arises when our application code becomes dependent on these technologies because changing the database we are using or changing our REST API structure could require a change in the application code.
+A problem arises when our application code becomes dependent on specific technologies because changing the database we are using or changing our REST API structure could require a change in the application code.
 
 For example, take this piece of code from the Full Stack module.
 
@@ -25,7 +23,7 @@ const addNewAttendee = (event_id, user_id, done) => {
     })
 }
 ```
-the `addNewAttendee` is business logic (its what we want the software to do) but the implementation mixed up with the technology code (here its all the all code to INSERT INTO the database). We can't change the database, or replace the database with file storage without affecting the application code. The application code is dependent on the technology.
+the `addNewAttendee` is business logic (a common term for what we want the software to do) but the implementation mixed up with the technology code (here its all the all code to INSERT INTO the database). We can't change the database, or replace the database with file storage without affecting the application code. The application code is dependent on the technology.
 
 We want an application an architecture that is
 
@@ -104,14 +102,40 @@ Note that the Country enum is used to define the countries that the application 
 The next step is to define what the application code requires from the outside world. In this case, the application needs to be able to look up the shipping charges and any minimum charge for each country.
 We define the services the application needs as an interface, and for now lets call this `Required`.
 
-```Java
-public interface Required {
-    double getMinCharge(Country country);
-    double getCostPerKg(Country country);
+First create a class that represents the shipping cost data for a country.
+
+``` java
+public class ShippingCost {
+private final Country country;
+private final double minCharge;
+private final double costPerKg;
+
+    public ShippingCost(Country country, double minCharge, double costPerKg) {
+        this.country = country;
+        this.minCharge = minCharge;
+        this.costPerKg = costPerKg;
+    }
+
+    public double getMinCharge() {
+        return minCharge;
+    }
+    public double getCostPerKg() {
+        return costPerKg;
+    }
+    public Country getCountry() { return country;  }
 }
 ```
 
-Again note that the Country enum is used to define the countries that the application supports and is part of the public required interface.
+Next, we define the `Required` interface that the application code will use to look up the shipping charges.
+
+```java
+
+public interface Required {
+    ShippingCost getShippingCostForCountry(Country country);
+}
+```
+
+Again note that the Country enum is used to define the countries that the application supports and that both the `Country` enum and `ShippingCost` class are part of the public required interface.
 
 ### Step 3: Create the class that will contain the application code
 
@@ -135,14 +159,15 @@ Having setup our basic class structure, we can now implement the `calculate` met
 
 ```java
     double calculate(Country country, double weight) {
+        ShippingCost shippingCost = required.getShippingCostForCountry(country);
         switch (country) {
             case UK:
             case EUR:
-                double costPerKg = required.getCostPerKg(country);
+                double costPerKg = shippingCost.getCostPerKg();
                 return weight * costPerKg;
             case ROW:
-                double rowCostPerKg = required.getCostPerKg(country);
-                double minCharge = required.getMinCharge(country);
+                double rowCostPerKg = shippingCost.getCostPerKg();
+                double minCharge = shippingCost.getMinCharge();
                 double cost = weight * rowCostPerKg;
                 return Math.max(cost, minCharge);
             default:
@@ -212,12 +237,12 @@ public double calculate(Country country, double weight) {
 
 
 ShippingCostStrategy getStrategy(Country country) {
-    double costPerKg = required.getCostPerKg(country);
+    ShippingCost shippingCost = required.getShippingCostForCountry(country);
     return  switch (country) {
         case UK -> new UKShippingStrategy();
-        case EUR -> new EURShippingStrategy(costPerKg);
+        case EUR -> new EURShippingStrategy(shippingCost.getCostPerKg());
         // Note: The ROW strategy uses both min charge and cost per kg
-        case ROW -> new ROWShippingStrategy(required.getMinCharge(country), costPerKg);
+        case ROW -> new ROWShippingStrategy(shippingCost.getMinCharge(), shippingCost.getCostPerKg());
         default -> throw new IllegalArgumentException("Unknown country: " + country);
     };
 }
@@ -255,7 +280,7 @@ public interface Required {
 This class can use any technology to store the shipping charges, in this case we will use a simple class that provides the shipping charges from a map, but this could easily be replaced with a file or database lookup.
 
 ```Java
- static class ShippingCostDatabase {
+ public class ShippingCostDatabase {
 
         final Map<Country, Double> costPerKgMap = new EnumMap<>(Country.class);
         final Map<Country, Double> minChargeMap = new EnumMap<>(Country.class);
@@ -276,7 +301,7 @@ This class can use any technology to store the shipping charges, in this case we
 The database class has a different API to the one required by the application code, so we provide an adapter that implements the `Required` interface and adapts the `ShippingCostDatabase` class.
 
 ```Java
-    static class ShippingCostDatabaseAdapter implements Required {
+    public class ShippingCostDatabaseAdapter implements Required {
 
     private final ShippingCostDatabase database;
 
@@ -302,7 +327,7 @@ To interact with the application code, we need a way for the user to provide inp
 We are adapting the `Provided` interface to the needs of the user of the CLI.
 
 ```Java
- private static class ShippingCostCli {
+ public class ShippingCostCliAdapter {
         private final Provided shippingCostCalculator;
 
         private ShippingCostCli(Provided shippingCostCalculator) {
@@ -361,10 +386,19 @@ classDiagram
     class ShippingCalculator {
     }
 
+    class ShippingCost {
+        - Country country
+        - double minCharge
+        - double costPerKg
+        + ShippingCost(Country, double, double)
+        + double getMinCharge()
+        + double getCostPerKg()
+        + Country getCountry()
+    }
+
     class Required {
         <<interface>>
-        +getMinCharge(Country country) : double
-        +getCostPerKg(Country country) : double
+        +getShippingCostForCountry(Country country) : ShippingCost
     }
 
     class Provided {
@@ -374,6 +408,7 @@ classDiagram
 
     ShippingCalculator ..|> Provided
     ShippingCalculator ..> Required
+    Required ..> ShippingCost
 
 ```
 
@@ -395,20 +430,24 @@ Typical driven ports are for getting data from a database, calling an external A
 
 > ⚠ You may find descriptions of Ports and Adapters that use the terms *secondary* or *outbound* port instead of *driven* port. The terms are interchangeable.
 
-The term **port** is an abstraction. in Java, ports are realized as one or more Java interfaces defined by the application code.
+The term **port** means something provided or required by the application code. in Java, ports are realized as a Java `interface` defined by the application code. Not all programming languages have the concept of an interface as a declared type, so they have to realize ports some other way (abstract classes or other constructs that define a contract).
+
+> ⚠ An interface is not just a set of methods, but includes any application specific types (including Exceptions) that are used in the methods. For example, in the Shipping Charges example, the `Country` enum is part of the port interface and is used in the methods of the port. These types all need to be defined by the application code.
 
 Driving ports are realized as **provided** interfaces - a provided interface is an interface defined and implemented by the application code.
 
 Driven ports are realized as **required** interfaces - a required interface is an interface defined and consumed by the application code. The interface is realized by something else which provides the services needed by the application code.
 
+
+
 ### Actors and Adapters
 In the Ports and Adapters architecture, an **actor** is anything that interacts with the application code via a port.
 
-A **driving actor** is often the person using the application, but it can also be another software application, a hardware device, or even a test harness that calls the driving port to request some action from the application code.
+A **driving actor** is often the person using the application for a specific purpose, but it can also be another software application, a hardware device, or even a test harness that wants some action from the application code.
 
-A **driven actor** is an actor that the application code will make service requests to. Databases and filesystems are examples of driven actors.
+A **driven actor** is an actor that the application code will make service requests to communicate with the outside world. Databases and filesystems are examples of driven actors, but other systems or applications could be driven actors using their APIs.
 
-The application code has defined the interfaces that make up the ports, and usually these interfaces are not directly used by the actors.
+The application code defines the interfaces that make up the ports, and usually these interfaces are not directly used by the actors.
 
 Instead, the actors interact with the ports code via **adapters**.
 
@@ -428,7 +467,7 @@ Once the configurator has wired the application code and the adapters together, 
 
 In our example of Shipping Charge calculation
 
-The `Driving Actor` is the person using the application via the command line
+The `Driving Actor` is someone wanting to calculate a shipping charge via the command line
 
 The `ShippingCostCli` class is the Driving Adapter, it interacts with the CLI user and calls the Driving Port to calculate the shipping charge.
 
@@ -571,7 +610,7 @@ In our example above module means Java class or package. High-level and low-leve
 
 The second sentence is a way of saying that the abstraction we make (in Java the `interface` we design) should not be influenced by implementation detail, instead the implementation detail should depend on the abstraction we have designed.
 
-The `ShippingCostCli` is higher (comes before) in the call chain than the `ShippingCalculator` class, but it does not depend on the concrete `ShippingCalculator` class, it depends on the `Provided` interface which is an abstraction defined by the application code. Both `ShippingCostCli` and the `ShippingCalculator` classes are details which depend on the abstract `Provided` interface. `ShippingCostCli` requires the `Provided` interface, `ShippingCalculator` realizes the `Provided` interface.
+The `ShippingCostCliAdapter` is higher (comes before) in the call chain than the `ShippingCalculator` class, but it does not depend on the concrete `ShippingCalculator` class, it depends on the `Provided` interface which is an abstraction defined by the application code. Both `ShippingCostCli` and the `ShippingCalculator` classes are details which depend on the abstract `Provided` interface. `ShippingCostCli` requires the `Provided` interface, `ShippingCalculator` realizes the `Provided` interface.
 
 The `ShippingCalculator` is higher (comes before) in the call chain than the `ShippingCostDatabaseAdaptor`, but it does not depend on the concrete `ShippingCostDatabaseAdaptor` class, it depends on the `Required` interface which is an abstraction defined by the application code. Both `ShippingCalculator` and the `ShippingCostDatabaseAdaptor` classes are details which depend on the abstract `Required` interface. `ShippingCalculator` requires the `Required` interface, `ShippingCostDatabaseAdaptor` realizes the `Required` interface.
 
@@ -584,9 +623,51 @@ You might make the argument that you are never going to change the user interfac
 - The architecture separates **concerns**. Separation of concerns is a design principle in software engineering that involves organizing the code so that each related collected of classes addresses a distinct responsibility or concern. This is the Single Responsibility Principle (SRP) but applied to larger sets of code, such as sets of classes in an architecture. The Ports and Adapters architecture is a way of achieving separation of the application code from the technology code. A developer working on a concern can focus on that just that concern, for example working purely on the application logic, without needing to understand how the user interface or database technology works.
 - If you want to test any non-trivial piece of application code, you want to automate some element of the testing rather than having to manually run the user interface or provide a 'real' database. The Ports and Adapters architecture working with a testing framework (such as JUnit) allows you to create tests against the driving ports and write test doubles (mocks, stubs, fakes) for the driven ports, allowing you to test the application code in isolation from any specific technology. The testing framework becomes the driving actor, and individual tests become driving adapters.
 
-The downside of the architecture is that it takes time to setup and adds more classes to the codebase, and so might be over complex for very simple applications. However, for any application that is going to grow in complexity or size these separation of concerns and testing benefits outweigh the initial complexity.
+The downside of the architecture is that it takes time to set up and adds more classes to the codebase, and so might be over complex for very simple applications. However, for any application that is going to grow in complexity or size these separation of concerns and testing benefits outweigh the initial complexity.
 
-## Code structure for P&A
+
+## Implementation questions
+
+In a real application, you will have to make some decisions about how many ports you need. In Java, you could define 1 `interface` as the driving port and 1 `interface` as driven port, but very quickly the interfaces would become large, general purpose interfaces that do many things, which we know is a violation of the Interface Segregation Principle (ISP).
+
+Cockburn and Paz (2025 p. 72) suggest instead that you should have one port per **actor**, where actor has a specific meaning which is "An actor specifies a role played by a user or any other system that interacts with the subject." (Object Management Group, 2017 18.2.1). This suggests that there is at least one driven port for each role that uses the application (for example a single person could take on the normal user role and the administrator role when working with a software product - it might be the same person but from they are still two different actors).
+
+You would define at least one driving port for each external system or technology that interacts with the application code.
+
+The Interface Segregation Principle (ISP) provides guidance on how to design the ports, so that they are small and focused on a specific actor.
+
+## Depdendencies and Code structure for P&A
+Ports and Adapters architecture separates the application code from the "everything else" needed to make the software product.
+
+```mermaid
+classDiagram
+    direction LR
+    class DrivingAdaptor{
+    }
+
+    class ApplicationCode{
+    }
+
+    class DrivenAdaptor{
+    }
+
+    DrivingAdaptor ..> ApplicationCode
+    ApplicationCode <.. DrivenAdaptor
+```
+Both the driving and driven adapters (the outside) depend on the application code (the inside), but the application code does not depend on either the driving or driven adapters.
+
+A very simple package and folder structure in Java might look like this if we put all the driving and driven adapters in a package called `infrastructure` and put the provided and required interfaces and the application code in a package called `applicationcode`.
+
+```Text
+applicationcode
+infrastructure
+Software Product
+```
+The `infrastructure` package imports (depends) on the `applicationcode` package.
+
+The Software Product class is responsible for the configuration and running of the product (in this case our `main()` function ) and depends on both `applicationcode` and `infrastructurecode` packages.
+
+This folder and package structure clearly separates the 'inside' application code from the 'outside' infrastructure code.
 
 Cockburn and Paz (2025 p. 76) suggests different folder structures depending on if the ports are declared with the application or (so that adaptors only have to depend on the ports) declared separately.
 ```Text
@@ -597,7 +678,7 @@ Application Code
 Driven Adapters
 Driving Adapters
 ```
-With separated port declarations
+An alternative structure with separated port declarations
 
 ```Text
 Application Code
@@ -607,7 +688,6 @@ Ports
 Driven Adapters
 Driving Adapters
 ```
-Alternative names for Driving and Driven Ports would be Provided and Required
 
 Alternative names for Driving and Driven Ports and Adaptors would be Inbound/Outbound
 ```Text
@@ -621,5 +701,86 @@ Outbound Adapters
 
 ## Persistence Ports and Persistence Adaptors -The Repository Pattern
 
-TODO
+One of the most common requirements for an application is to **persist** (save to permanent storage that survives without power) and **query** (fetch from permanent storage) data using technologies such as relational (SQL) databases or files stored on a filesystems.
+
+> ⚠ A filesystem is the technology implemented by the operating system for reading and writing files on some form of persistent storage. The filesystem determines how files are organised, secured and accessed, either locally or over a network. The filesystem also imposes limits on the size of an individual file and the number of files that can be stored. Modern operating systems support multiple filesystems. For example Windows supports CDFS (for reading files from CD-ROM), FAT (legacy file system supported by other operating systems, flash drives and memory cards), NTFS (the default filesystem for Windows), and ReFS (Resilient File System) which supports larger volumes than NTFS. Fortunately the Java standard library working with the operating system, provides a common API for reading and writing files that works across all these filesystems.
+
+In the example the object we are persisting and querying for is the `ShippingCost` class. We could add methods to this class for persisting and querying the data
+
+```Java
+public class ShippingCost {
+    private final Country country;
+    private final double minCharge;
+    private final double costPerKg;
+
+    public ShippingCost(Country country, double minCharge, double costPerKg) {
+        this.country = country;
+        this.minCharge = minCharge;
+        this.costPerKg = costPerKg;
+    }
+
+    public double getMinCharge() {
+        return minCharge;
+    }
+    public double getCostPerKg() {
+        return costPerKg;
+    }
+    public Country getCountry() { return country;  }
+
+
+    public void create()
+    {
+        //implementation for creating a shipping cost record
+    }
+
+    public void update()
+    {
+        //implementation for updating a shipping cost record
+    }
+
+    public void delete()
+    {
+        //implementation for deteting a shipping cost record
+    }
+
+    public static ShippingCost fetch(Country country) {
+        //implementation for fetching a shipping cost record
+    }
+
+}
+```
+but that would mix the application code with the technology code, which we want to avoid.
+
+Instead, we can define a driven **persistence port**  as a Java `interface` that defines the services that the application code needs to persist and query the data.
+
+The interface might look like this:
+
+```java
+public interface Required {
+    ShippingCost getShippingCostForCountry(String countrycode);
+    void addShippingCost(ShippingCost shippingCost);
+    void updateShippingCost(ShippingCost shippingCost);
+    void deleteShippingCost(Country country);
+}
+```
+It is now up to the adapter to implement this interface using the technology of choice, such as a relational database or a file system.
+
+The requirement to persist and query data is so common that this interface pattern is commonly called the **Repository Pattern**. Initially described in Fowler (2002 p. 322) the original description was of a class that mediates between the application code and a data store, the API of the class mimicking an in-memory object collection such as a Java `Map`. The repository class used a **strategy** internally to switch between different data stores.
+
+You might see the repository pattern used in codebases that do not follow the strict Ports and Adapters architecture as it has become a common pattern for separating out application code from persistence code.
+
+Arguably 'repository' has become an overloaded word being used for any data persistence mechanism, but for our purpose a repository is a contract that attempts to make the actual storage look like an in-memory collection of objects.
+
+The Ports and Adapters architecture has no restrictions on the contract defined by the driven persistence port other than the contract is designed for the convenience of the application and expresses the services required by the application code, and it is probable that your contract is most conveniently expressed as a repository-style interface.
+
+If you look at the `Required` interface above, it handles both reading (query) operations and writing (add, update, delete) operations. Reading and writing are not really similar operations, so you could also split the interface into two separate interfaces, one for reading and one for writing. In real applications, querying (especially ad-hoc queries) can get very complex and so it is common to have a separate driven port for reading data, which might be called a **Query Service**.
+
+## The Hexagonal Architecture
+
+Originally, the Ports and Adapters architecture was called the **Hexagonal Architecture** and you may find references to Hexagonal Architecture in the literature.
+
+Many drawings use a Hexagon to represent the architecture, with the application code being inside in hexagon, the left hand side faces of the hexagon representing the driving ports and the right hand side faces of the hexagon representing the driven ports. It should not be taken that this means that there must be 3 driving ports and 3 driven ports the actual number depends on the complexity of the application (as we have discussed) - Cockburn says he chose a hexagon because he wanted something with multiple faces, and it was easier to draw than a pentagon.
+
+
+
 

@@ -49,6 +49,8 @@ British Standards Institution (2023) *BS ISO/IEC 25010:2023: Systems and softwar
 
 Cockburn, A. and Paz, J.M.G. de (2025) Hexagonal Architecture Explained: How the Ports & Adapters architecture simplifies your life, and how to implement it. Updated 1st Edition. Humans and Technology Inc.
 
+Fowler, M. (2002) Patterns of Enterprise Application Architecture. Addison-Wesley Professional.
+
 Fowler, M. (2003) *UML Distilled : a Brief Guide to the Standard Object Modeling Language, Third Edition*. Addison-Wesley Professional.
 
 Fowler, M. and Beck, K. (2019) *Refactoring : improving the design of existing code*. Second edition. Boston: Addison-Wesley.
