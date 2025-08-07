@@ -15,6 +15,10 @@
 - [Designing with multiple classes (1): Maintainable Code](MultiClassDesign01)
 - [Designing with multiple classes (2): Patterns](MultiClassDesign02)
 - [Managing states](States)
+- [Dependencies](Dependencies)
+- [Dependency Injection](DependencyInjection)
+- [Ports and Adaptors (Hexagonal Architecture)](PortsAndAdapters)
+- [Clean Architecture](CleanArchitecture)
 - [Documenting software design](Documentation)
 - [Design thinking and problem-solving with OODA loops](OODALoops)
 

@@ -319,6 +319,92 @@ The second sentence is a way of saying that the abstraction we make (in Java the
 
 >⚠ You may also see the principle being explained in terms of **Policy** and **Mechanism**, or **Policy** and **Detail**. **Policy** is the same as **Abstraction** - a Policy class embodies the high-level business rules and goals. **Mechanism** or **Detail** means the lower level concrete implementation details.
 
+### Example
+
+#### Without using Dependency  Inversion Principle (DIP)
+
+Without using the DIP, in our example above the Basket class would have a concrete using dependency on the RealCreditCardService class
+
+
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Basket {
+        +chargeCreditCard()
+    }
+
+    class RealCreditCardService {
+        +takePayment()
+    }
+
+    Basket ..> RealCreditCardService : << use >>
+
+```
+The higher level Basket class depends on the detail of the lower level RealCreditCardService class.
+
+The direction of the dependency is from the client (Basket) to the supplier (RealCreditCardService) is the same as the flow of control in the code. i.e. the Basket class calls methods on the RealCreditCardService class.
+
+#### Using the Dependency Inversion Principle (DIP)
+
+With the Dependency Inversion Principle, the higher level Basket class depends on an abstraction (a Java `interface`) that _it_ defines, and the RealCreditCardService class realizes (`implements` in Java) that interface.
+
+The Basket class now has a compile time dependency on the `AbstractCreditCardService` interface, which is an abstractration defined at the same level in the call chain as the Basket class.
+
+The RealCreditCardService class also has a compile time dependency on the same interface, but now the lower level detail class depends on the abstraction defined by the higher level Basket class. The dependency is now inverted.
+
+The flow of control remains the same, control flows from the Basket class to the method in the RealCreditCardService class, but now the flow is via the AbstractCreditCardService interface.
+
+```mermaid
+classDiagram
+    direction LR
+
+    %% Interface definition
+    class AbstractCreditCardService {
+        <<interface>>
+        takePayment()
+    }
+
+    %% Dependent Class definition
+    class Basket {
+        creditCardService: AbstractCreditCardService
+        Basket(AbstractCreditCardService creditCardService)
+        +chargeCreditCard()
+    }
+
+    %% Concrete implementation
+    class RealCreditCardService {
+        +takePayment()
+    }
+
+    %% Relationships
+    Basket ..> AbstractCreditCardService : << use >>
+    RealCreditCardService ..|> AbstractCreditCardService
+```
+
+As the Basket is no longer creating a concrete instance of the AbstractCreditCardService it has to be provided with an instance one somehow.
+
+Typically this is done by the Basket constructor taking an instance of the AbstractCreditCardService as a parameter. This is called **Constructor Injection** because the dependency is **injected** into the Basket class via its constructor.
+
+Classes that are provided with their dependencies satisfy the **Explicit Dependency Principle** which states that a class should explicitly declare its dependencies, rather than creating them internally. By making these dependencies part of the public API of the class, the dependencies become clear and explicit.
+
+> ⚠ Remember, not all dependencies need to be explict or injected. Most dependencies are stable and do not change, so it is acceptable to create them internally in the class. The Dependency Inversion Principle is about making dependencies explicit when they are volatile or likely to change, such as when we want to support testing with different implementations of the dependency.
+
+#### The Configurator
+
+Clearly if the Basket is not creating the `AbstractCreditCardService` instance, then something else in the software product has to take responsibility for creating the instance and passing it to the Basket class.
+
+This is often done by **configurator** code running in the startup of the application, for example in the `static main()` function.
+
+```Java
+AbstractCreditCardService creditCardService = new RealCreditCardService();
+// The Basket is configured with a concrete instance of the AbstractCreditCardService via Constructor Injection
+Basket basket = new Basket(creditCardService);
+// put things in basket
+basket.chargeCreditCard("4111 1111 1111 1111", 2028, 12);
+```
+
 ## The Adaptor Pattern
 
 If our higher level modules define Java interfaces, and we want to provide implementations using lower level detail classes such as libraries (including the Java standard library) or other code not under our control, it is highly likely that the API of the lower level detail classes you want to use will not be an exact match for the `interface` defined by the higher level module.
@@ -443,15 +529,6 @@ Target target = new Adapter(adaptee);
 target.operation();
  ```
 The adapter aggregates the adaptee and implements whatever logic is necessary to convert between the required operations on the target and the available operations of the adaptee.
-
-
-## DI Containers
-
-Use of main() function as the dependency configurator to inject dependencies via constructors. T
-
-Use of abstract factory pattern where the client needs to instantiate volatile dependencies - inject factories via constructors
-
-Use of Spring as a DI container to manage the configuration and perform the composition
 
 
 ## Other Kinds of dependencies in software design
