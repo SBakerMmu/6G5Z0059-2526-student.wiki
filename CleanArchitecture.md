@@ -351,7 +351,7 @@ The validation code inside the Use Case implementation assumes the input is OK a
         }
 ```
 
-> ☑ A Use Case implementation can be reused by many different driving adapters so it is important that all the input and business validation required by the Use Case is implemented in either the Request object or the use case implementation itself, and does not leak into the adapters.
+> ☑ A Use Case implementation can be reused by many different driving adapters so it is important that all the input validation required is implemented by the Request object and any business rule validation is implemented by the domain model, and these validations do not leak into the adapters.
 
 
 ### Response Objects
