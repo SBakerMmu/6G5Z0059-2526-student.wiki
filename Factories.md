@@ -22,13 +22,13 @@ Conceptually, when this line of code is executed:
 The more complex example shown above is creating instance of AmazonProduct. In this case sufficient memory will need to allocated for references to the ASIN object, the FullPrice object, the MinimumPrice object and the StandardTax object.
 
 ## Garbage Collection
-If we hold on to at least one reference to the object, the Java Virtual Machine (JVM) will keep the object in memory. But when all the variables holding the reference go out of scope or are set to `null` then the object becomes unreachable (there are no references to the memory in the program) and becomes the object becomes a candidate for **Garbage Collection**. 
+If we hold on to at least one reference to the object, the Java Virtual Machine (JVM) will keep the object in memory. But when all the variables holding the reference go out of scope or are set to `null` then the object becomes unreachable (there are no references to the memory in the program) and becomes the object becomes a candidate for **Garbage Collection**.
 
-Any unreachable objects are taking up memory that cannot be used for new objects until the unreachable memory is reclaimed (the object is said to be destroyed). Every now and again the JVM stops your program execution and the JVM finds all the unreachable objects and reclaims the memory. The benefit of Garbage Collection is that memory that is no longer used is constantly being reclaimed without you having to think very much about it or write code for memory management. 
+Any unreachable objects are taking up memory that cannot be used for new objects until the unreachable memory is reclaimed (the object is said to be destroyed). Every now and again the JVM stops your program execution and the JVM finds all the unreachable objects and reclaims the memory. The benefit of Garbage Collection is that memory that is no longer used is constantly being reclaimed without you having to think very much about it or write code for memory management.
 
 This doesn't mean you can entirely forget about memory management. Creating large objects such as big arrays or lists and keeping references to them longer than necessary would be an example of poor memory management. Creating large static objects also consumes memory (memory used by static variables cannot be garbage collected).
 
-For example, in the code 
+For example, in the code
 
 ``` Java
 FullPrice fullPrice = new FullPrice(100.0d);
@@ -40,7 +40,7 @@ assuming we have not kept the references to the ASIN, FullPrice, MinimumPrice an
 
 The implementors of Garbage collecting languages such as Java and C# have put a lot of effort into making the process as fast and efficient as possible, but Garbage Collection has a cost, and you cannot predict when the collector will freeze the operation of the program to reclaim space in memory.
 
-Other languages (the C and C++ languages for example) make the programmer responsible for allocating and freeing memory as part of their program code. The main reason for wanting to take responsibility for memory management is that developer has complete control over when memory is freed - something that is not the case with Garbage Collection. 
+Other languages (the C and C++ languages for example) make the programmer responsible for allocating and freeing memory as part of their program code. The main reason for wanting to take responsibility for memory management is that developer has complete control over when memory is freed - something that is not the case with Garbage Collection.
 
 ## Static Fields
 In Java, it is possible to declare a field in a class as being `static`. If a field is declared static, there is one allocation of memory to the field contents which is referenced via class name. No instances of the class need to be created. `static` fields are initialised to their default value and can also be initialised through direct initialisation or an initialisation block. For example, these two initialisations are equivalent.
@@ -61,30 +61,30 @@ public class MyClass {
 Static fields do have a role in design:
 
 - static fields used to hold constant primitive values (and if so use the CONSTANT_NAME naming convention)
-- static fields used to create a single instance of a readonly class. 
+- static fields used to create a single instance of a readonly class.
 
 In both cases the field must be qualified with the `final` keyword to make them read only. The design of any class that is used this way must also be invariant (generally speaking all its fields are `final`).
 
 These are examples of the **Singleton** pattern. Singletons are intended to be single primitive value or single object instance within the whole program. The main issue with Singletons is that their state can be updated by any part of the program and by any thread, unless they are immutable.
 
-> ☠ The use of singletons is to be avoided UNLESS they are constants (immutable values or immutable objects). 
+> ☠ The use of singletons is to be avoided UNLESS they are constants (immutable values or immutable objects).
 
-Bear in mind that a singleton cannot be garbage collected, because conceptually all static variables belong to a class and not an instance, and that a class has a lifetime from first use to the complete termination of the program. 
+Bear in mind that a singleton cannot be garbage collected, because conceptually all static variables belong to a class and not an instance, and that a class has a lifetime from first use to the complete termination of the program.
 
 ## Static Methods
 
-A method that is declared `static` is called a **static method** or a **class method**. 
+A method that is declared `static` is called a **static method** or a **class method**.
 
 A class method is always invoked *without* reference to a particular object (instance), so a class method cannot use instance fields (variables) or methods or the keywords `this` and `super`.
 
 A class method can however reference static fields.
 
-Conversely, a method that is not declared static is called an **instance method**. 
+Conversely, a method that is not declared static is called an **instance method**.
 
 Instance methods are always invoked *with* reference to a particular object (instance) and can use instance fields and methods, the keywords this and super as well as static fields and methods.
 
 ## Encapsulating creation logic in a creation method
-Our guidance is that constructors should only contain pre-condition tests on constructor parameters and field initialisation. More complex creation logic should be moved into a static helper method. 
+Our guidance is that constructors should only contain pre-condition tests on constructor parameters and field initialisation. More complex creation logic should be moved into a static helper method.
 
 For example, we might want to create a GTIN13 instance by parsing a string into the two components required by the GTIN13 constructor. This parsing code could get repeated multiple times in the product - string parsing code has nothing to do with initialising the GTIN fields (so we don't put that code in the constructor) and we want to follow following the DRY principle, so put the string parsing code into a static method that encapsulates all the validation and parsing logic in one place.
 
@@ -103,7 +103,7 @@ public final class GTIN13 {
 
     public static GTIN13 tryParse(String s)
     {
-        //could have written this using the conditional operator instead return isVaild(s) ? parse(s) : null;
+        //could have written this using the conditional operator instead return isValid(s) ? parse(s) : null;
 
         if(isValid(s)) return parse(s);
         else return null;
@@ -111,11 +111,11 @@ public final class GTIN13 {
 }
 
 ```
-The other thing to note that the second of these creation methods can return `null` (something that a constructor cannot do - it either creates an object or throws an exception). We have called the method `tryParse` rather than just `parse` to indicate it could return `null`. Note also that we have two creation methods that have the same parameter lists but different names - something else you cannot do with constructors. 
+The other thing to note that the second of these creation methods can return `null` (something that a constructor cannot do - it either creates an object or throws an exception). We have called the method `tryParse` rather than just `parse` to indicate it could return `null`. Note also that we have two creation methods that have the same parameter lists but different names - something else you cannot do with constructors.
 
 > ☑ Use a static creation method when you want to put complex creation logic in a single place (the Don't Repeat Yourself principle). Although these creation methods can return null, make sure the method name indicates this, as generally we expect creation to either succeed or throw an exception.
 
-## Creating Subclasses of Abstract Products 
+## Creating Subclasses of Abstract Products
 
 In our system now we have concrete `RetailProduct` and `AmazonProduct` classes which are both subclasses of the abstract `Product` class. We have handled the structural variations between RetailProduct and AmazonProduct and clients can work with the common `Product` type. But we have a new problem when it comes to deciding which concrete Product class to instantiate.
 
@@ -127,7 +127,7 @@ Product create(String type, String id, FullPrice price, MinimumPrice minimumPric
 {
     if(type == "Amazon"){
         return new AmazonProduct(new ASIN(id), ....);
-    } 
+    }
     else if (type == "Retail")
     {
         product = new RetailProduct(GTIN13.parse(id), ....);
@@ -142,7 +142,7 @@ As before with the tax type example, adding a new product type requires us to ed
 
 The thing that is varying here is the creation of specific concrete classes. As before we can identify a common interface and encapsulate each different class creation method into an implementation of that interface.
 
-This is the common interface. 
+This is the common interface.
 
 ``` Java
 public interface ProductFactory {
@@ -182,7 +182,7 @@ Product product = productFactory.create("705353135569", fullPrice, minimumPrice,
 
 ## The Abstract Factory Pattern
 
-This pattern is called the **Abstract Factory** pattern. The pattern allows a software system to be configured *at runtime* to create different concrete classes. 
+This pattern is called the **Abstract Factory** pattern. The pattern allows a software system to be configured *at runtime* to create different concrete classes.
 
 The general form.
 
@@ -196,7 +196,7 @@ classDiagram
         <<interface>>
         create() AbstractInterface
     }
-    
+
     class ConcreteClass1 {
         operation() void
     }
@@ -223,7 +223,7 @@ classDiagram
 
 ```
 
-The AbstractFactory interface defines a create method that returns some abstract interface (this could be an abstract class or a Java `interface`) 
+The AbstractFactory interface defines a create method that returns some abstract interface (this could be an abstract class or a Java `interface`)
 
 ``` Java
 public interface AbstractInterface {
@@ -237,7 +237,7 @@ public interface AbstractFactory {
 
 Multiple implementations of the `AbstractFactory` interface create different concrete classes, each concrete class implements `AbstractInterface`.
 
-``` Java 
+``` Java
 public class ConcreteClass1 implements AbstractInterface {
     @Override
     public void operation() {
@@ -265,11 +265,11 @@ public class ConcreteFactory2 implements AbstractFactory {
     }
 }
 ```
-Depending on which ConcreteFactory class is used, either instances of ConcreteClass1 or ConcreteClass2 will be created. 
+Depending on which ConcreteFactory class is used, either instances of ConcreteClass1 or ConcreteClass2 will be created.
 
 Normally a single instance of a ConcreteFactory class is created at runtime. All clients using a given factory get new objects with the same concrete implementation. We can change which concrete implementations get created by changing to a different ConcreteFactory class (swap ConcreteFactory2 for ConcreteFactory1 for example).
 
-This should look like the way we handled different tax calculations using [the Strategy Pattern](strategy). Using the strategy pattern we hid different implementations of the tax calculation behind a common abstract interface. 
+This should look like the way we handled different tax calculations using [the Strategy Pattern](strategy). Using the strategy pattern we hid different implementations of the tax calculation behind a common abstract interface.
 
 The Abstract Factory pattern is similar, but instead of putting any number of different algorithms behind an abstract interface we have put any number of class constructors behind an abstract interface. In the strategy example we can vary the tax calculation, with the abstract factory we can vary which concrete class is actually instantiated.
 
@@ -362,11 +362,11 @@ public class ConcreteFactory2 implements AbstractFactory {
 
 ```
 
-The selected concrete factory instance is now creating a range of different objects each having particular concrete implementations. We can change an entire family of concrete implementations by changing which ConcreteFactory we use. 
+The selected concrete factory instance is now creating a range of different objects each having particular concrete implementations. We can change an entire family of concrete implementations by changing which ConcreteFactory we use.
 
 Most books show the AbstractFactory pattern as being used to create a family of related types, but arguably the more common implementation is that one Factory creates one type, which is just a degenerate case of the family - in effect a family of one.
 
-> ☑ The Abstract Factory pattern encapsulates the responsibility and the process of creating objects, and isolates clients from having to pick which specific concrete implementation classes they create. Instead, clients ask for new object through a Factory and use them through their abstract interfaces. 
+> ☑ The Abstract Factory pattern encapsulates the responsibility and the process of creating objects, and isolates clients from having to pick which specific concrete implementation classes they create. Instead, clients ask for new object through a Factory and use them through their abstract interfaces.
 
 ## Using Factories for caching
 
@@ -393,7 +393,7 @@ public class ExpensiveObjectLookupFactory implements ExpensiveObjectAbstractFact
 
     public ExpensiveObject create()
     {
-        //look up data from database or file every time 
+        //look up data from database or file every time
         return new ExpensiveObject(....);
     }
 
@@ -529,7 +529,7 @@ If we make the same changes for the LookupFactory and TTL Factory we can now var
 ``` Java
 
 //I want to create a singleton from the database
-ExpensiveObjectSingletonFactory factory = new ExpensiveDatabaseObjectSingletonFactory(); 
+ExpensiveObjectSingletonFactory factory = new ExpensiveDatabaseObjectSingletonFactory();
 
 AbstractExpensiveObject theInstance = factory.create();
 AbstractExpensiveObject anotherInstance = factory.create();
@@ -560,7 +560,7 @@ class ConcreteClass2 extends AbstractClass {
 
 ```
 
-We make an AbstractCreator which has a `public create()` method and an abstract protected `factoryMethod()`. Concrete subclasses of the AbstractCreator implement `factoryMethod()` to create concrete classes. The`public create()` method can contain any common code that runs before or after the requested object is made and before it is returned to the client.   
+We make an AbstractCreator which has a `public create()` method and an abstract protected `factoryMethod()`. Concrete subclasses of the AbstractCreator implement `factoryMethod()` to create concrete classes. The`public create()` method can contain any common code that runs before or after the requested object is made and before it is returned to the client.
 
 ```Java
 
@@ -624,13 +624,13 @@ classDiagram
 
 
 ## The Template Method Pattern
-The pattern we have described here is called the **Factory Method Pattern** because it calls the factory code (the code that creates an instance of a concrete class) from some other method. This means that we can execute common code before and after the call to the factory code that actually creates an instance. 
+The pattern we have described here is called the **Factory Method Pattern** because it calls the factory code (the code that creates an instance of a concrete class) from some other method. This means that we can execute common code before and after the call to the factory code that actually creates an instance.
 
 It is also a good illustration of when to use an abstract base class because it allows common code to be put in the base class, and the customised specific code to be put in different subclasses.
 
-The Factory Method pattern a specific case of the **Template Method** pattern. 
+The Factory Method pattern a specific case of the **Template Method** pattern.
 
-1. Create an abstract base class with a method that contains an algorithm (recall the definition of an algorithm is a sequence of steps that solves a problem) which calls one or more abstract methods. 
+1. Create an abstract base class with a method that contains an algorithm (recall the definition of an algorithm is a sequence of steps that solves a problem) which calls one or more abstract methods.
 2. The implementation of the abstract method(s) is deferred to a subclass
 3. By creating different subclasses we can implement different versions of the abstract method for different purposes.
 
@@ -659,7 +659,7 @@ public abstract class AbstractLoopingClass
 Now you never have to write another for loop again, you just subclass the looping class
 
 ``` Java
-public class ConcereteLoopingClass extends AbstractLoopingClass
+public class ConcreteLoopingClass extends AbstractLoopingClass
 {
     @Override
     protected  void beforeLoop()
@@ -713,8 +713,8 @@ classDiagram
     }
 
 
-    ConcreteClass1 --|> AbstractClass    
-    ConcreteClass2 --|> AbstractClass    
+    ConcreteClass1 --|> AbstractClass
+    ConcreteClass2 --|> AbstractClass
 ```
 
 

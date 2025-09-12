@@ -109,7 +109,7 @@ public class AmazonProduct extends Product {
 
 ## Handling Variation using Inheritance and Aggregation - The Bridge Pattern
 
-Now I want to print details of my Product in various formats for example price tickets or bag labels. My retail operation and Amazon have different rules for how these should be formatted. I have two different *dimensions* of variation, my concrete Product types and the different kinds of printing. 
+Now I want to print details of my Product in various formats for example price tickets or bag labels. My retail operation and Amazon have different rules for how these should be formatted. I have two different *dimensions* of variation, my concrete Product types and the different kinds of printing.
 
 One solution could be to make a class to handle each pair of variations, for example
 
@@ -180,7 +180,7 @@ The concrete Product implementations now just call the relevant method on the Pr
 
 ``` Java
 public class AmazonProduct extends Product {
-   
+
     //implementation
 
     @Override
@@ -192,7 +192,7 @@ public class AmazonProduct extends Product {
 }
 
 public class RetailProduct extends Product {
-   
+
     //implementation
 
     @Override
@@ -231,11 +231,11 @@ In our example Product and its subclasses control the structure of a Product and
 Whilst not a common pattern, its strength is that it avoids having to produce *n\*m* classes.
 
 - The client can call print() on the abstract Product type passing an abstract ProductPrinter type. The client code remains unchanged with the introduction of new concrete Products or new concrete ProductPrinters.
-- If a new concrete Product class is introduced, it just needs to implement the abstract `print` method, and all the implementations of ProductPrinter have to add a new method. 
+- If a new concrete Product class is introduced, it just needs to implement the abstract `print` method, and all the implementations of ProductPrinter have to add a new method.
 - If a new concrete ProductPrinter is introduced the new class has to implement `print` methods corresponding to each concrete Product class.
 - We are just adding 1 class for each new variation, not *n* or *m* new classes
 
-The original description of the pattern (rather cryptically) was "Decouple an abstraction from its implementation so that the two can vary independently" (Gamma *et al*. 1994 Ch4). The abstract class (in our case Product) is the **abstraction** and the Strategy (in our case the ProductPrinter) is the **implementation**. We have encapsulated the product variations in the ProductClass hierarchy and encapsulated the printer Variations behind a ProductPrinter `interface`. The pattern is the **bridge** between the extensible Product abstraction and variable printing implementation.  
+The original description of the pattern (rather cryptically) was "Decouple an abstraction from its implementation so that the two can vary independently" (Gamma *et al*. 1994 Ch4). The abstract class (in our case Product) is the **abstraction** and the Strategy (in our case the ProductPrinter) is the **implementation**. We have encapsulated the product variations in the ProductClass hierarchy and encapsulated the printer Variations behind a ProductPrinter `interface`. The pattern is the **bridge** between the extensible Product abstraction and variable printing implementation.
 
 The general form of the Bridge Pattern.
 
@@ -353,7 +353,7 @@ Client code can be given any combination of Abstraction and Implementor
 ``` Java
 
 Implementor implementation = //Any class realizing the Implementor interface
-Abstraction abstraction = //Any concreate subclass of Abstraction
+Abstraction abstraction = //Any concrete subclass of Abstraction
 abstraction.operation();
 
 ```

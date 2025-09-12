@@ -357,7 +357,7 @@ The validation code inside the Use Case implementation assumes the input is OK a
 ### Response Objects
 
 Like request objects, response objects are immutable and contain only data specific to the Use Case. Like request objects they do not need to implement the `equals` and `hashCode` methods because they are not used in collections or compared for equality, although implementing `toString` can be useful for debugging.
-> ☑ It is not recommended to share responses classes across different Use Case implementations. Again this would create coupling between Use Cases but response classes will would potentially end up with optional fields which are set by some use cases and not by others, which leaks implementation details from one use case to another. The fact that a response class is specific to a use case means that it does not need data validation because we gurantee the use case will construct a valid response object.
+> ☑ It is not recommended to share responses classes across different Use Case implementations. Again this would create coupling between Use Cases but response classes will would potentially end up with optional fields which are set by some use cases and not by others, which leaks implementation details from one use case to another. The fact that a response class is specific to a use case means that it does not need data validation because we guarantee the use case will construct a valid response object.
 
 ## Applying Decorators and Chains of Responsibility
 
@@ -464,13 +464,13 @@ The driven adapter will map its request from the use case to whatever data it ne
 
 The driving adapter will map the use case response object to whatever data it needs to return to the driving actor (e.g. an HTTP response).
 
-| Responsibility                                                                             | Implemented By             |
-|--------------------------------------------------------------------------------------------|----------------------------|
-| Mapping data from Driving Actor to Use Case request                                        | Driving Adaptor            |
-| Mapping Use Case request object to Domain Model                                            | Use Case implementation    |
-| Mapping request/response from driven adaptors to Domain Model                              | Use Case implementation    |
-| Mapping request/response from driven adaptors and Domain Model to Use Case response object | Use Case implementation    |
-| Mapping Use Case response object to date for Driving Actor                                 | Driving Adaptor  |
+| Responsibility                                                                             | Implemented By          |
+|--------------------------------------------------------------------------------------------|-------------------------|
+| Mapping data from Driving Actor to Use Case request                                        | Driving Adaptor         |
+| Mapping Use Case request object to Domain Model                                            | Use Case implementation |
+| Mapping request/response from driven adaptors to Domain Model                              | Use Case implementation |
+| Mapping request/response from driven adaptors and Domain Model to Use Case response object | Use Case implementation |
+| Mapping Use Case response object to date for Driving Actor                                 | Driving Adaptor         |
 
 This is potentially a lot of mapping code, and so we might allow some shortcuts by allowing both the Driving Adapter and the Driven Adapter to depend on classes the Domain Model, so that they can use the domain model directly rather than having to map to and from objects defined by the Use Case.
 
@@ -541,6 +541,6 @@ Using the ideas of Ports and Adapters, we have defined an architecture that is
 
 We write adaptors to adapt the needs of the driving and driven actors to the needs of the application code.
 
-Clean Architecture takes this further by defining a Domain Model and Use Cases, which allows us to structure the application code into a common domain model that is independent of any particular use case, and use cases that encapsulate the behaviour required by a specific actor. We have further refined the architeture by suggesting that use cases use request and response objects at their boundaries, which allows us to validate the inputs (and potentially) outputs of the use case. The Domain Model is independently testable, as is each individual use case implementation.
+Clean Architecture takes this further by defining a Domain Model and Use Cases, which allows us to structure the application code into a common domain model that is independent of any particular use case, and use cases that encapsulate the behaviour required by a specific actor. We have further refined the architecture by suggesting that use cases use request and response objects at their boundaries, which allows us to validate the inputs (and potentially) outputs of the use case. The Domain Model is independently testable, as is each individual use case implementation.
 
 The tradeoff of a Clean Architecture is that it is more complex with more classes to write that simple implementations. We discussed some potential shortcuts that can be taken at the risk of additional coupling between the adapters and the domain model, but which might be more appropriate for simple CRUD (Create, Read, Update, Delete) software products.

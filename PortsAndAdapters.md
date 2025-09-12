@@ -1,7 +1,6 @@
 ﻿# Ports and Adapters
 
 ## The mixing of application code and technology code
-
 We can now look at dependencies from an architectural standpoint. Architectural means looking at a higher level of than the individual class or a small group of classes, but instead think about whole sets of classes that work together to achieve a higher level of functionality.
 
 Let us define the term **application code** to mean the 'business logic', the classes and methods that implement just the business functionality.

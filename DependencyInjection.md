@@ -20,7 +20,7 @@ classDiagram
 
 ```
 
-With the Dependency Inversion Principle, the higher level Basket class depends on an abstraction (a Java `interface`) that _it_ defines, and the RealCreditCardService class realizes (`implements` in Java) that interface.
+With the Dependency Inversion Principle, the higher level Basket class depends on an abstraction (a Java `interface`) that _it_ defines, and the RealCreditCardService class realizes (`implements` in Java) that interface. The RealCreditCardService concrete class depends on the higher level abstraction (the `AbstractCreditCardService`) defined by the Basket class.
 
 ```mermaid
 classDiagram
@@ -49,9 +49,9 @@ classDiagram
     RealCreditCardService ..|> AbstractCreditCardService
 ```
 
-## Dependency Injection Containers
+## Dependency Injection (DI) Containers
 
-As the Basket is no longer creating a concrete instance of the AbstractCreditCardService it has to be provided with an instance one somehow. In our examples so far we have done the **dependency injection** by hand by writing the code that 'wires up' the   by passing the instance of the `AbstractCreditCardService` to the `Basket` class via **Constructor Injection**.
+As the Basket is no longer creating a concrete instance of the AbstractCreditCardService it has to be provided with an instance one somehow. In our examples so far we have done the **dependency injection** by hand by writing the code that 'wires up' the   by passing the instance of the `AbstractCreditCardService` to the `Basket` class using  **constructor injection** - the **injection** of the dependency via the constructor of the class that needs the dependency.
 
 ```Java
 AbstractCreditCardService creditCardService = new RealCreditCardService();
@@ -65,9 +65,11 @@ This is a reasonable for small applications, but as the application grows in siz
 
 Software libraries called  **Dependency Injection Containers** (DI Containers) exist to take on the responsibility of creating instances of classes and injecting them into other classes. They have ways of changing which concrete implementation are instantiated at runtime, so you can have different configurations of your software product, for example to vary the composition of the product between test and production environments or to configure a software product for different markets.
 
-There are many different DI Containers available for Java, and other DI Containers are available for other programming languages and platforms. DI containers have (in our opinion) a steep learning curve, so most of the our examples in the module will not use a DI Container and are manually wired up. However, we can describe how we would wire up the `Basket` and `RealCreditCardService` classes using the Java Spring DI Container.
+> ⚠ DI Containers are also referred to as **Inversion of Control** or **IoC** Containers. **Inversion of Control** refers to the fact that control of creating and managing object dependencies moves from the application code to the container itself. Instead of your code instantiating and wiring up dependencies, the container does this automatically based on configuration or annotations.
 
-## Using Spring DI Container
+There are many different DI Containers available for Java, and other DI Containers are available for other programming languages and platforms. Most of our examples in the module will not use a DI Container and are manually wired up. However, we can describe how we would wire up the `Basket` and `RealCreditCardService` classes using the Java Spring DI Container.
+
+## Using the Spring DI Container
 
 We create the AbstractCreditCard service interface, the concrete implementation, and the Basket class as before:
 
@@ -122,30 +124,45 @@ class AppConfig {
 }
 ```
 
-We are using a command line application to demonstrate the use of the Spring DI Container.
+We are using a command line application to demonstrate the use of the Spring DI Container. The main(String[] args) method launches the Spring Boot application.
 
 ```Java
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-
 @SpringBootApplication
-public class DiExampleApplication implements org.springframework.boot.CommandLineRunner {
+public class DiExampleApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(DiExampleApplication.class, args);
     }
 
+}
+```
+
+The Spring Boot application scans for components (any class annotated with `@Component`) and configuration classes (any class annotated with `@Configuration`)in the same package and sub-packages of the class with the main() method.
+
+Classes annotated with `@Component` and `implementing org.springframework.boot.CommandLineRunner` will be automatically run by the Spring Boot application SprintBoot will pass any dependencies required into the class constructor.
+
+If we have more than one class implementing CommandLineRunner we can also implement the Ordered interface to control the order in which they are run.
+
+```Java
+import org.springframework.core.Ordered;
+import org.springframework.stereotype.Component;
+
+@Component
+class Runner  implements org.springframework.boot.CommandLineRunner, Ordered {
     private final Basket basket;
 
-    DiExampleApplication(Basket basket) {
+    Runner(Basket basket) {
         this.basket = basket;
     }
-
-
 
     @Override
     public void run(String... args) {
         basket.chargeCreditCard("1234-5678-9012-3456", 2028, 6);
+    }
+
+    @Override
+    public int getOrder() {
+        return Ordered.HIGHEST_PRECEDENCE;
     }
 }
 
@@ -153,11 +170,11 @@ public class DiExampleApplication implements org.springframework.boot.CommandLin
 
 1. The static `main` method is the normal entry point for a Java application. It uses `SpringApplication.run()` to start a Spring application.
 2. The Spring application looks for any classes annotated with `@Configuration` and uses them to configure the Spring DI Container (part of any Spring application).
-2. The Spring application creates an instance of the `DiExampleApplication` class.
-3. The `DiExampleApplication` instance is created with an instance of the `Basket` class injected using **Constructor Injection** by the Spring DI Container.
-4. Before the container could do that it had to create an instance of the `Basket` class, using the @Bean method returning a Basket instance.
-5. The container found that the `Basket` creation method required an `AbstractCreditCardService` as a parameter, so it looked for a bean of that type first, which resulted call the @Bean method that resolved (returned an instance of) the `AbstractCreditCardService` interface. The resolved interface was given to the constructor of the `Basket` class.
-6. The Spring application finally calls the `public void run(String... args)` method. It does this because the class implements the Spring-defined interface `org.springframework.boot.CommandLineRunner` which is a mechanism for running code after the Spring application has started and all beans have been created.
+3. The Spring application creates an instance of the `Runner` class.
+4. The `Runner` instance is created with an instance of the `Basket` class injected using **Constructor Injection** by the Spring DI Container.
+5. Before the container could do that it had to create an instance of the `Basket` class, using the @Bean method returning a Basket instance.
+6. The container found that the `Basket` creation method required an `AbstractCreditCardService` as a parameter, so it looked for a bean of that type first, which resulted call the @Bean method that resolved (returned an instance of) the `AbstractCreditCardService` interface. The resolved interface was given to the constructor of the `Basket` class.
+7. The Spring application finally calls the `public void run(String... args)` method. It does this because the class implements the Spring-defined interface `org.springframework.boot.CommandLineRunner` which is a mechanism for running code after the Spring application has started and all beans have been created.
 
 > ☑ See the DIExample project in the Student code examples to see the full application.
 
@@ -179,11 +196,13 @@ By specifying the **singleton** scope the DI Container will use a form of the si
 
 ## Summary
 
-Using a DI Container is optional - a DI container does nothing that you cannot do by hand in code. However for large applications with hundreds or thousands of classes needing dependencies the writing and maintaining the code to manage and inject the dependencies and look after their lifetimes becomes an overhead.
+Using a DI Container is optional - a DI container does nothing that you cannot do by hand in code. However, for large applications with hundreds or thousands of classes needing dependencies the writing and maintaining the code to manage and inject the dependencies and look after their lifetimes becomes an overhead.
 
-The other benefit of using a DI Container is that it allows you to change the concrete implementations of the dependencies at runtime, for example to switch between a real service and a mock service for testing purposes. This is often referred to as **Inversion of Control** (IoC) because the control of creating and managing the dependencies is inverted from the application code to the DI Container.
+The other benefit of using a DI Container is that it allows you to change the concrete implementations of the dependencies at runtime, for example to switch between a real service and a mock service for testing purposes based on if the application is running in a development, test or production environment.
 
-For that reason DI Containers are sometimes called **Inversion of Control Containers** (IoC Containers), although as we have seen DI Containers also manage the lifetimes of the objects they create, which is not strictly part of the Inversion of Control concept.
+For example, Spring Boot **profiles** allow you to define different configurations for different environments (e.g., development, testing, production). You can use profiles to activate specific beans based on some external signal such as an environment variable or a command line argument.
+
+You  annotate beans or configuration classes with `@Profile("production")` to include them only when that profile is active. This helps manage environment-specific behavior without changing code.
 
 ## About Spring Boot
 
@@ -191,5 +210,5 @@ The example we have used is a simple command line application that uses the Spri
 
 The main use for Spring Boot is to create web applications (either serving web pages or providing REST APIs) and includes an embedded web server (such as Tomcat or Jetty) so you can run the application as a standalone Java application without needing to deploy it to a separate web server, however it can also be used for command line applications as we have done here.
 
-Spring Boot takes care of a lot of the code that you would otherwise have to write for a production application including conneting to databases, logging and configuration management. It is large applications such at these that need the benefits of using a DI Container.
+Spring Boot takes care of a lot of the code that you would otherwise have to write for a production application including connecting to databases, logging and configuration management. It is large applications such at these that need the benefits of using a DI Container.
 

@@ -1,13 +1,13 @@
 ﻿# Dependencies
 
-A **Dependency** is a general term for any relationship between two types where the *client* type makes use of the services provided a *supplier* type to implement its behavior.
+A **Dependency** is a general term for any relationship between two types where the **client** type makes use of the services provided by a **supplier** type to implement its behavior.
 
-- The client uses the dependency for its full implementation.
-- However, a change in the supplier might require a change to the client.
+- The **client** uses the dependency for its full implementation.
+- A change in the **supplier** might require a change to the client.
 
-> ⚠ Technically we are talking about a **usage** dependency in that the client uses the supplier. The UML keyword is `<<use>>`. Other kinds of dependencies exist which we cover later.
+> ⚠ Technically we are talking about a **usage** dependency in that the client **uses** the supplier. The UML keyword is `<<use>>`. Other kinds of dependencies exist which we cover later.
 
-Take for example some code using the Java String class
+Take for example some code using the Java String class.
 
 ```Java
 
@@ -17,12 +17,12 @@ String string3 = string1.concat(string2);
 // string3 = "abcdef"
 ```
 
-Here the code has a dependency on the String class, specifically the String constructor because behind the scenes, the compiler converts `String string1 = "abc";` into
+Here the code has a dependency on the String class, specifically the String constructor because behind the scenes, the compiler automatically converts `String string1 = "abc";` into something like
 ```Java
 char data[] = {'a', 'b', 'c'};
 String string1 = new String(data);
 ```
-and the `concat(String str)` method, which returns a string that represents the concatenation of the string and the string passed as argument.
+and also the `concat(String str)` method, which returns a string that represents the concatenation of the string and the string passed as argument.
 
 Changes to the name of the String class or changes to the signatures of these String methods will break the client code, but would at least be picked up by the compiler. Changes to the implementation (for example, if the concat method started putting a hyphen between the two strings so it returned `abc-def`) would only be picked up in testing or when the product failed in use.
 
@@ -47,14 +47,14 @@ We have different strategies depending on if we hope the dependency won't change
 
 The first defense is that any code you write uses encapsulation and the single responsibility principle.
 
-- Classes encapsulate changeable implementation detail behind long-lasting APIs that have been designed to have a contract that is less likely to change. In Java we use the private and package private access specifiers
+- Classes encapsulate changeable implementation detail behind long-lasting APIs that have been designed to have a contract that is less likely to change. In Java, we use the private and package private access specifiers to hide implementation detail.
 - Classes that only have one reason to change (The Single Responsibility Principle) so that if a supplier class does have to change, fewer clients are affected.
 
 **Stable Dependencies**
 
 We use a large number of Java classes written by others. When using libraries the standard Java class library, we can assume that these dependencies are **stable**, i.e. they won't change.
 
-For example we don't worry about our dependency on the Java String class because is very stable. And any changes to this class are very rare and very controlled.
+For example, we don't worry about our dependency on the Java String class because is very stable. And any changes to this class are very rare and very controlled.
 
 > Sometimes you will see a class or method has been **deprecated**, and the documentation says you should use an alternative.
 > **Deprecated** means that the class or method is no longer recommended for use and may be removed in future versions of the software or API.
@@ -132,7 +132,7 @@ interface AbstractCreditCardService {
 }
 ```
 
-Basket now depends on the interface rather than a concrete class. The UML notation for a depdendency is a dashed line from the client to the supplier with an arrowhead pointing at the supplier. There can be a keyword applied to show what kind of dependency is taken.
+Basket now depends on the interface rather than a concrete class. The UML notation for a dependency is a dashed line from the client to the supplier with an arrowhead pointing at the supplier. There can be a keyword applied to show what kind of dependency is taken.
 
 
 ```mermaid
@@ -177,7 +177,7 @@ class Basket {
     }
 }
 ```
-In the production code, we will use a concrete instance of ReadCreditCardService as the supplier.
+In the production code, we will use a concrete instance of RealCreditCardService as the supplier.
 
 ```Java
 class RealCreditCardService implements AbstractCreditCardService {
@@ -226,7 +226,7 @@ By making Basket depend on an `AbstractCreditCardService` we have gained the abi
 
 > ☑ To make classes more testable, when your class takes a dependency on a concrete class (this could be that the class is holding a reference to a concrete class, or a reference to a concrete class passed as a method parameter) consider replacing the concrete class with an interface. Then you can create different concrete classes that implement that interface to support a variety of test cases.
 
-We only need to do this when the thing we are depending upon is going to change. When we consider testability, more of our dependencies become volatile (subject to change) rather than stable because we want to provide test case specific versions of those dependencies. A good example of what would normally be stable but needs to be changed for testing is the use of time.
+We only need to do this when the thing we depend upon is going to change. When we consider testability, more of our dependencies become volatile (subject to change) rather than stable because we want to provide test case specific versions of those dependencies. A good example of what would normally be stable but needs to be changed for testing is the use of time.
 
 Going back to our basket `takePayment` method, we will want to validate the card expiry date provided as month and year. The code might look something like this.
 
@@ -239,7 +239,7 @@ public void takePayment(double amount, String cardNumber, int expiryYear, int ex
     }
 }
 ```
-The problem here is that my client class (the Basket in this case) has coupled to a concrete supplier class that can only return the time in the local time zone according to the system clock of the machine the code is running. This is fine for production use where we always want to compare against current time, but bad for testing where we want to run tests with where cards pass or fail the expiry check. A analogous situation would arise if we provided a discount code that had an expiry date.
+The problem here is that my client class (the Basket in this case) has coupled to a concrete supplier class that can only return the time in the local time zone according to the system clock of the machine the code is running. This is fine for production use where we always want to compare against current time, but bad for testing where we want to run tests with where cards pass or fail the expiry check. An analogous situation would arise if we provided a discount code that had an expiry date.
 
 The solution is to replace the concrete class with an interface. To test for credit card expiry we only need a year and month value, so we might call the interface YearMonthProvider. As we did with the CreditCardService, we can now create real and test implementations of the YearMonthProvider interface.
 
@@ -297,10 +297,11 @@ There is an industry term **flaky tests** for tests that sometimes pass and some
 
 > ☠ Do not take dependencies on concrete classes that have **non-deterministic** behavior - time being a good example. Always create a provider interface so that you can substitute the real non-deterministic thing for a provider under your control.
 
+> ⚠ The same principle applies when you want to support different implementations in production code. For example, you might want to support different payment processors (PayPal, Stripe, WorldPay etc.), and want to swap in a different production implementation of the `AbstractCreditCardService`.
 
 ## The Dependency Inversion Principle (DIP)
 
-A simple interpretation of the Dependency Inversion Principle is that clients should depend on an `interface` or `abstract` classes rather than concrete classes. When a client depends on an interface then it is not coupled to any particular supplier, so we can change the concrete supplier at runtime - very useful for handling variation in algorithms (which we saw with the Strategy pattern) and substituting test versions in testing scenarios.
+A simple interpretation of the Dependency Inversion Principle is that clients should depend on an `interface` or `abstract` classes rather than concrete classes. When a client depends on an interface then it is not coupled to any particular supplier, so we can change the concrete supplier at runtime - very useful for handling variation in algorithms (which we saw with the Strategy pattern) and substituting test versions in testing scenarios or using different production implementations depending on some system configuration or user choice.
 
 When a client uses (depends on) a concrete supplier, the API the client uses is defined by the supplier - the client is *forced* to use the supplier's API. When we change this so that the client uses (depends on) an interface it is the client that defines the interface that it needs, and it is now the supplier class that is forced to use the client's interface declaration.
 
@@ -350,7 +351,7 @@ The direction of the dependency is from the client (Basket) to the supplier (Rea
 
 With the Dependency Inversion Principle, the higher level Basket class depends on an abstraction (a Java `interface`) that _it_ defines, and the RealCreditCardService class realizes (`implements` in Java) that interface.
 
-The Basket class now has a compile time dependency on the `AbstractCreditCardService` interface, which is an abstractration defined at the same level in the call chain as the Basket class.
+The Basket class now has a compile time dependency on the `AbstractCreditCardService` interface, which is an abstraction defined at the same level in the call chain as the Basket class.
 
 The RealCreditCardService class also has a compile time dependency on the same interface, but now the lower level detail class depends on the abstraction defined by the higher level Basket class. The dependency is now inverted.
 
@@ -385,15 +386,17 @@ classDiagram
 
 As the Basket is no longer creating a concrete instance of the AbstractCreditCardService it has to be provided with an instance one somehow.
 
-Typically this is done by the Basket constructor taking an instance of the AbstractCreditCardService as a parameter. This is called **Constructor Injection** because the dependency is **injected** into the Basket class via its constructor.
+Typically, this is done by the Basket constructor taking an instance of the AbstractCreditCardService as a parameter. This is called **Constructor Injection** because the dependency is **injected** into the Basket class via its constructor.
+
+#### The Explicit Dependency Principle
 
 Classes that are provided with their dependencies satisfy the **Explicit Dependency Principle** which states that a class should explicitly declare its dependencies, rather than creating them internally. By making these dependencies part of the public API of the class, the dependencies become clear and explicit.
 
-> ⚠ Remember, not all dependencies need to be explict or injected. Most dependencies are stable and do not change, so it is acceptable to create them internally in the class. The Dependency Inversion Principle is about making dependencies explicit when they are volatile or likely to change, such as when we want to support testing with different implementations of the dependency.
+> ⚠ Remember, not all dependencies need to be explicit or injected. Most dependencies are stable and do not change, so it is acceptable to create them internally in the class. The Dependency Inversion Principle is about making dependencies explicit when they are volatile or likely to change, such as when we want to support testing or swap different implementations of the dependency.
 
 #### The Configurator
 
-Clearly if the Basket is not creating the `AbstractCreditCardService` instance, then something else in the software product has to take responsibility for creating the instance and passing it to the Basket class.
+Clearly if the Basket is not instantiating a concrete implementation of the `AbstractCreditCardService`, then something else in the software product has to take responsibility for creating the instance and passing it to the Basket class.
 
 This is often done by **configurator** code running in the startup of the application, for example in the `static main()` function.
 
@@ -405,11 +408,11 @@ Basket basket = new Basket(creditCardService);
 basket.chargeCreditCard("4111 1111 1111 1111", 2028, 12);
 ```
 
-## The Adaptor Pattern
+## The Adapter Pattern
 
 If our higher level modules define Java interfaces, and we want to provide implementations using lower level detail classes such as libraries (including the Java standard library) or other code not under our control, it is highly likely that the API of the lower level detail classes you want to use will not be an exact match for the `interface` defined by the higher level module.
 
-We can solve this problem using a common design pattern called the **Adaptor Pattern**. The adaptor pattern solves the problem when you want to use an existing class, but its API does not match the API you need (Gamma *et al.* 1994 p139).
+We can solve this problem using a common design pattern called the **Adapter Pattern**. The adapter pattern solves the problem when you want to use an existing class, but its API does not match the API you need (Gamma *et al.* 1994 p139).
 
 Let us for example say that we have a library that contains a class that provides highly accurate real time clock information from some atomic clock source on the internet, but returns the current time as the number of milliseconds since the Unix epoch (Unix represents time as number using 0 to mean January 1, 1970, 00:00:00 UTC).
 
@@ -436,30 +439,26 @@ We write an **Adaptor** class that converts from the API of the AtomicTimeSource
 ```Java
 class AtomicTimeSourceAdaptor implements YearMonthProvider {
 
-    private final AtomicTimeSource source;
+    private final long  timeInMs;
 
     public AtomicTimeSourceAdaptor(AtomicTimeSource source) {
-        this.source = source;
+        this.timeInMs = source.getTimeInMs();
     }
 
 
     @Override
     public int getYear() {
-        long  timeInMs  = source.getTimeInMs();
-        //logic to convert to year
-        return 0;
+        //logic to convert timeInMs to year
     }
 
     @Override
     public int getMonth() {
-        long timeInMs = source.getTimeInMs();
-        //logic to convert to month
-        return 0;
+        //logic to convert timeInMs to month
     }
 }
 ```
 
-In its general form an **Adaptor** adapts an **Adaptee** to a **Target** interface.
+In its general form an **Adapter** adapts an **Adaptee** to a **Target** interface.
 
 ```mermaid
 classDiagram
@@ -479,8 +478,8 @@ classDiagram
         operation()
     }
 
-    Adaptor ..|> Target
-    Adaptor .. Adaptee
+    Adapter ..|> Target
+    Adapter .. Adaptee
 ```
 
 Start with the Target interface - in this example the interface has a single method `void operation()`;
@@ -531,7 +530,7 @@ target.operation();
 The adapter aggregates the adaptee and implements whatever logic is necessary to convert between the required operations on the target and the available operations of the adaptee.
 
 
-## Other Kinds of dependencies in software design
+## Other kinds of dependencies in software design
 
 There are many different kinds of dependency relationships in software. Some selected examples.
 
@@ -695,7 +694,7 @@ classDiagram
     Client -- "0..*" Supplier
 ```
 
-In this example the Client client class has an association with zero to many (0..*) Suppliers.
+In this example the client class has an association with zero to many (0..*) Suppliers.
 
 In Java the link is maintained in an **instance variable** of type List<Supplier>.
 
@@ -709,4 +708,3 @@ You have a direct dependency on Library A.
 You have a **transitive** dependency on Library B.
 
 A **transitive** relationship is a relationship that "carries through" or "passes across" indirectly through an intermediate step. In this case, we didn't directly state know that your project needs Library B, the dependency 'passes through' Library A.
-
