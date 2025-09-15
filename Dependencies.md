@@ -10,11 +10,15 @@ A **Dependency** is a general term for any relationship between two types where 
 Take for example some code using the Java String class.
 
 ```Java
-
-String string1 = "abc";
-String string2 = "def";
-String string3 = string1.concat(string2);
-// string3 = "abcdef"
+class aClass{
+    void aMethod()
+    {
+    String string1 = "abc";
+    String string2 = "def";
+    // string3 = "abcdef"
+    String string3 = string1.concat(string2);
+    }
+}
 ```
 
 Here the code has a dependency on the String class, specifically the String constructor because behind the scenes, the compiler automatically converts `String string1 = "abc";` into something like
@@ -62,7 +66,7 @@ For example, we don't worry about our dependency on the Java String class becaus
 
 **Volatile Dependencies**
 
-Volatile dependencies are dependencies we know (or at least suspect) will change. Will will a technique to mitigate this called **Dependency Inversion**.
+Volatile dependencies are dependencies we know (or at least suspect) will change over time or will need to be swapped for different scenarios (usually differences in test and production, or because the technology will change). Will will a technique to mitigate this called **Dependency Inversion**.
 
 Going back to our E-Commerce example, assume that having put products into an e-commerce basket, we want to take payment via a credit card.
 
@@ -111,7 +115,7 @@ basket.chargeCreditCard(" 4111 1111 1111 1111", 2028, 12);
 ```
 Note how the dependencies match the natural order of the calls:
 
-`Website (the outmost controlling thing) -> Basket -> CreditCardService`
+`Website (the outmost controlling thing) -> Basket -> RealCreditCardService`
 
 However, the problem comes when we want to write tests for the Basket class. The Basket has a dependency on a concrete class implementing an integration with a real credit card processor. Every time we test the checkout process, we will require a real credit card, and if we run enough tests we will use up all the credit available on the credit card. My Basket class is not very **testable** because of its dependencies.
 
@@ -318,7 +322,9 @@ In the first sentence and in our context, module means Java class or package. Hi
 
 The second sentence is a way of saying that the abstraction we make (in Java the `interface` we design) should not be influenced by implementation detail, instead the implementation detail should depend on the abstraction we have designed. Take the example where we tested the credit card expiry date. The general idea is that we confirm the credit card date is valid, but the initial implementation was very coupled and dependent on a specific way of doing this using the `LocalDateTime` class (the detail). The idea of testing a credit card expiry date only really needs a year and month value which is reflected in the `interface`. We now write a detail class that happens to use `LocalDateTime`, but only exposes the year and month value as required by the abstraction.
 
->⚠ You may also see the principle being explained in terms of **Policy** and **Mechanism**, or **Policy** and **Detail**. **Policy** is the same as **Abstraction** - a Policy class embodies the high-level business rules and goals. **Mechanism** or **Detail** means the lower level concrete implementation details.
+>⚠ You may also see the principle being explained in terms of **Policy** and **Mechanism**, or **Policy** and **Detail**.
+> A **Policy** class embodies the high-level business rules and goals. **Mechanism** or **Detail** means the lower level concrete implementation details.
+> Both the **Policy** and **Mechanism** classes depend on abstractions
 
 ### Example
 
@@ -407,6 +413,14 @@ Basket basket = new Basket(creditCardService);
 // put things in basket
 basket.chargeCreditCard("4111 1111 1111 1111", 2028, 12);
 ```
+
+## Using Factories
+
+In the example above we have provided an instance of a concrete implementation of the `AbstractCreditCardService` interface to the Basket class. The instance was created elsewhere by the configurator.
+
+If the client class needs to create instances of the abstract interface itself, we can use a **Abstract Factory**. This is still a form of dependency inversion because the client is still depending on the abstract interface, but now the client is also depending on a factory interface that creates instances of the abstract interface.
+
+For example, the Basket still defines the `AbstractCreditCardService` interface, but now it also defines a `AbstractCreditCardServiceFactory` interface that creates instances of the `AbstractCreditCardService` interface. A concrete Factory is provided by the configurator code.
 
 ## The Adapter Pattern
 

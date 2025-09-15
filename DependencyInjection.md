@@ -51,7 +51,8 @@ classDiagram
 
 ## Dependency Injection (DI) Containers
 
-As the Basket is no longer creating a concrete instance of the AbstractCreditCardService it has to be provided with an instance one somehow. In our examples so far we have done the **dependency injection** by hand by writing the code that 'wires up' the   by passing the instance of the `AbstractCreditCardService` to the `Basket` class using  **constructor injection** - the **injection** of the dependency via the constructor of the class that needs the dependency.
+As the Basket is no longer creating a concrete instance of the AbstractCreditCardService it has to be provided with an instance somehow. In our examples so far we have done the **dependency injection** by hand by writing the code that 'wires up' the Basket by passing the instance of the `AbstractCreditCardService` to the `Basket` class using  **constructor injection** - the **injection** of the dependency via the constructor of the class that needs the dependency. This is done in **configurator** code, as it configures the software product.
+
 
 ```Java
 AbstractCreditCardService creditCardService = new RealCreditCardService();

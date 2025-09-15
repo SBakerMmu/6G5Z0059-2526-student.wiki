@@ -5,11 +5,11 @@ We can now look at dependencies from an architectural standpoint. Architectural 
 
 Let us define the term **application code** to mean the 'business logic', the classes and methods that implement just the business functionality.
 
-To be useful however, our application needs to deal with other technologies for things like user interfaces, databases, files, REST APIs. These technologies are the **infrastructure** we need to build a functional software product.
+To be useful however, our application needs to deal with other technologies for things like user interfaces, databases, files or REST APIs. These technologies are the **infrastructure** we need to build a functional software product.
 
 Together the application code, the technology and any 'glue' code make up a **software product**.
 
-A problem arises when our application code becomes dependent on specific technologies because changing the database we are using or changing our REST API structure could require a change in the application code.
+A problem arises when our application code becomes dependent on specific technologies because changing the database we are using or changing our user interface could require a change in the application code.
 
 For example, take this piece of code from the Full Stack module.
 
@@ -24,14 +24,14 @@ const addNewAttendee = (event_id, user_id, done) => {
     })
 }
 ```
-the `addNewAttendee` is business logic but the implementation mixed up with the technology code (the code to INSERT INTO the database which is SQL database technology). We can't change the database, or replace the database with file storage without affecting the application code. The application code is dependent on the technology.
+the `addNewAttendee` is business logic but the implementation mixed up with the technology code (the code to INSERT INTO the database which is SQL database technology). We can't change the database, or replace the database with file storage without affecting the application code. The application code is dependent on the technology. Furthermore, you can't test the application code without a database.
 
 This kind of code typically follows this organisation, which is that code is layered according to its functionality:
 
 ```mermaid
 flowchart TD
     A[User Interface Layer]
-    B[Business Logic Layer]
+    B[Application Code Layer]
     C[Data Access Layer]
     D[Database / External Data Source]
 
@@ -44,7 +44,7 @@ an alternative terminology for the layers is:
 ```mermaid
 flowchart TD
     A[Presentation Layer]
-    B[Business Layer]
+    B[Business Logic Layer]
     C[Persistence Layer]
     D[Database / External Data Source]
 
@@ -57,16 +57,16 @@ The user interface (aka presentation) code makes direct calls to the business lo
 We want an application an architecture that is
 
 - Independent of any particular UI, so your application code could have a different ways of interacting with the world (example web UI, a REST API and a command line UI).
-- Independent of any database technology, or indeed any technology for persisting data
-- Independent of any technology that the application code might want to use to talk to the outside world (sending email or SMS messages, for example)
+- Independent of any database technology, or indeed any technology for persisting data.
+- Independent of any technology that the application code might want to use to talk to the outside world (sending email or SMS messages, taking payment from a credit card for example).
 
-In short, we want to change any technology elements of the overall software product without changing any of our application code.
+In short, we want to change any infrastructure elements of the overall software product without changing any of our application code.
 
 To do this, we are going to use the **Ports and Adapters** architecture (Cockburn and Paz, 2025). The Ports and Adapters architecture is also known as **Hexagonal Architecture**.
 
 > ⚠ There are two spellings of the word *adapter* in use, the American spelling "adapter" and the British spelling "adaptor". The Ports and Adapters architecture uses the American spelling.
 
-The way we achieve this is using Dependency Inversion. Instead of the application code depending on the technology code, the dependency is inverted and the application code defines and owns interfaces to the outside world.
+The way we achieve this is using Dependency Inversion. Instead of the application code depending on the technology code, the dependency is inverted and the application code defines and owns it's interfaces to the outside world. The infrastructure code depends on these interfaces.
 
 ## Example
 
@@ -112,6 +112,9 @@ The **infrastructure** code is the code that reads input from the user and print
 The mixing of application code and technology code means that if we want to change the way we read input (for example, to read from a file or a REST API) or change the way we keep the shipping charges (for example, to use a database or a configuration file), we have to change the application code.
 
 ### Step 1: Define the interface *provided* by the application code
+
+> ⚠ See the complete *ShippingCostPortsAdaptors* example code from the Student GitHub repository.
+
 The first step is to define the interface that the application code provides to the outside world. This interface defines the services that the application offers. In this case the interface is very simple, it just takes a country and a weight and returns the shipping charge.
 
 For now, we call the interface `Provided` because this is the interface that is provided the outside world.
@@ -133,7 +136,7 @@ Note that the `Region` enum is used to define the regions that the application s
 
 ### Step 2: Define the interface *required* by the application code
 The next step is to define what the application code requires from the outside world. In this case, the application needs to be able to look up the shipping charges and any minimum charge for each country.
-We define the services the application needs as an interface, and for now lets call this `Required`.
+We define the services the application needs as an interface, and for now lets call this the `Required` service.
 
 First create a class that represents the shipping cost data for a region.
 
@@ -161,7 +164,7 @@ public class ShippingCost {
 
 Next, we define the `Required` interface that the application code will use to look up the shipping charges.
 
-> ⚠ a required interface is the set of public operations that the application code expects the outside environment to handle for it.
+> ⚠ a **required** interface is the set of public operations used (required) by the application code that the application code expects the outside environment to handle on its behalf.
 
 ```java
 public interface Required {
@@ -171,7 +174,7 @@ public interface Required {
 
 Again note that the `Region` enum is used to define the regions that the application supports and that both the `Region` enum and `ShippingCost` class are part of the public required interface.
 
-### Step 3: Create the class that will contain the application code
+### Step 3: Create the class that will contain the application code and implements the `Provided` interface
 
 In this example, the application code is so simple we can implement it in a single class.
 
@@ -211,7 +214,7 @@ Having set up our basic class structure, we can now implement the `calculate` me
 ```
 We would be better off refactoring the `calculate` method to use a strategy pattern, so that each country has its own strategy for calculating the shipping charge.
 
-First define a private strategy interface that defines the method for calculating the shipping charge. Its private because it is only used within the `ShippingCalculator` class, and is not part of the public interface.
+First define a package private strategy interface that defines the method for calculating the shipping charge. Its private because it is only used within the `ShippingCalculator` class, and is not part of the public interface.
 
 ```java
 interface ShippingCostStrategy {
@@ -283,8 +286,8 @@ ShippingCostStrategy getStrategy(Region region) {
 ```
 We now have a class that implements the `Provided` interface and uses the `Required` interface to look up the shipping charges. The application code is now independent of any particular technology.
 
-### Step 4: Hide the implementation of the application code
-We obviously need a way to create the `ShippingCalculator` class and provide it with the `Required` interface, but the client should only know about the `Provided` interface.
+### Step 4: Hide the concrete implementation of the application code
+We obviously need a way to create the concrete `ShippingCalculator` class and provide it with the `Required` interface, but the client should only know about the `Provided` interface.
 
 This is done by creating a factory that privately creates the `ShippingCalculator` class and provides it with the `Required` interface. This hides the detail of which concrete class is used from the client and allows the client to depend only on the `Provided` interface and the factory.
 
@@ -346,7 +349,7 @@ The database class has a different API to the one required by the application co
     }
 }
 ```
-### Step 6: Provide a Command Line Interface (CLI) to interact with the application code
+### Step 6: Adapt a Command Line Interface (CLI) to the Provided interface
 
 To interact with the application code, we need a way for the user to provide input and see the output. In this example, we will use a simple command line interface (CLI) that prompts the user for input and displays the output.
 
@@ -442,13 +445,13 @@ classDiagram
 
 In the Ports and Adapters architecture (Cockburn and Paz, 2025)  **ports** are the boundary of the application code. The application code is only allowed to interact with the outside world via these ports. In Java, we would define the ports as Java interfaces using the `interface` keyword (as we did in the example above).
 
-A **driving** port is a port that a port defined by the application code and called by the outside world, it is the entry point into the application code and requests the application code do something. Typically, it is some form of user interface or REST API that interacts with the driving port, but in all cases the application code doesn't know about what is using the port.
+A **driving** port is a port **provided** by the application code and called by the outside world, it is the entry point into the application code and requests the application code do something. Typically, it is some form of user interface or REST API that interacts with the driving port, but in all cases the application code doesn't know about what is using the port.
 
 Typical driving ports are for configuring the application code, performing administration tasks, or providing some business functionality.
 
 > ⚠ You may find descriptions of Ports and Adapters that use the terms *primary* or *inbound* port instead of *driving* port. The terms are interchangeable.
 
-A **driven** port is a port that is defined and used by the application code to request services from the outside world.
+A **driven** port is a port that is defined and **required** by the application code to request services from the outside world.
 
 Typical driven ports are for getting data from a database, calling an external API or sending a notification (such as an email or SMS message).
 
@@ -460,7 +463,7 @@ The term **port** means something provided or required by the application code. 
 
 Driving ports are realized as **provided** interfaces - a provided interface is an interface defined and implemented by the application code.
 
-Driven ports are realized as **required** interfaces - a required interface is an interface defined and consumed by the application code. The interface is realized by something else which provides the services needed by the application code.
+Driven ports are realized as **required** interfaces - a required interface is an interface defined and used by the application code. The interface is realized by something else (another class) which provides the services needed by the application code.
 
 
 ### Actors and Adapters
@@ -504,7 +507,7 @@ The `ShippingCostDatabaseAdapter` class is the Driven Adapter, it implements the
 
 The `ShippingCostDatabase` class is the Driven Actor, it provides the shipping charges for each country. In this example, it is a simple class that uses a Map to store the shipping charges, but it could easily be replaced with a database or a file by writing a different Driven Adapter.
 
-The `SoftwareProduct` class is the Configurator, it is responsible for instantiating the application code and the adapters, and wiring them together. It creates an instance of the `ShippingCostDatabase`, creates an instance of the `ShippingCostDatabaseAdapter`, creates an instance of the `ShippingCalculator` and finally creates an instance of the `ShippingCostCli` and runs it.
+The `Configurator`  is the configurator code responsible for instantiating the application code and the adapters, and wiring them together. It creates an instance of the `ShippingCostDatabase`, creates an instance of the `ShippingCostDatabaseAdapter`, creates an instance of the `ShippingCalculator` and finally creates an instance of the `ShippingCostCli` and runs it.
 
 Once the Configurator has wired everything together the flow of execution starts with the Driving Actor `CLI user`, which uses the Driving Adapter `ShippingCostCli`, which uses the Driving Port (the `Provided` interface), which in turn calls the Application Code `Shipping Calculator`. The application code then calls the Driven Port (the `Required` interface), which is implemented by a Driven Adapter `ShippingCostDatabaseAdapter` that interacts with the Driven Actor `ShippingCostDatabase`.
 
@@ -684,44 +687,56 @@ A very simple package and folder structure in Java might look like this if we pu
 ```Text
 applicationcode
 infrastructure
-Software Product
+SoftwareProduct (class)
 ```
+The `applicationcode` package contains the application code and the ports (the `Provided` and `Required` interfaces). The `applicationcode` package does not depend on any other package.
+
 The `infrastructure` package imports (depends) on the `applicationcode` package.
 
-The Software Product class is responsible for the configuration and running of the product (in this case our `main()` function ) and depends on both `applicationcode` and `infrastructurecode` packages.
+The `SoftwareProduct` class is responsible for the configuration and running of the product (in this case our `main()` function ) and depends on both `applicationcode` and `infrastructurecode` packages.
 
 This folder and package structure clearly separates the 'inside' application code from the 'outside' infrastructure code.
 
+A slightly more complex structure might separate the driving and driven adapters into separate packages.
+
+```Text
+applicationcode
+infrastructure
+  driving
+  driven
+SoftwareProduct (class)
+```
+
 Cockburn and Paz (2025 p. 76) suggests different folder structures depending on if the ports are declared with the application or (so that adapters only have to depend on the ports) declared separately.
 ```Text
-Application Code
--- Driven Ports
--- Driving Ports
--- Application Code
-Driven Adapters
-Driving Adapters
+applicationcode
+-- drivenports
+-- drivingports
+-- application
+drivendadapters
+drivingadapters
 ```
 An alternative structure with separated port declarations
 
 ```Text
-Application Code
-Ports
--- Driven Ports
--- Driving Ports
-Driven Adapters
-Driving Adapters
+applicationcode
+ports
+-- drivenports
+-- privingports
+drivenadapters
+drivingAdapters
 ```
 
 Alternative names for Driving and Driven Ports and Adapters would be Inbound/Outbound
 ```Text
-Application Code
-Ports
--- Inbound Ports
--- Outbound Ports
-Inbound Adapters
-Outbound Adapters
+applicationcode
+ports
+-- inboundports
+-- outboundports
+inboundadapters
+outboundadapters
 ```
-
+There is no  right answer to the project structure - it will all depend on the complexity of the application and the complexity of the infrastructure surrounding it, but the important thing is that the structure clearly separates the application code from the infrastructure code.
 ## Persistence Ports and Persistence Adapters -The Repository Pattern
 
 One of the most common requirements for an application is to **persist** (save to permanent storage that survives without power) and **query** (fetch from permanent storage) data using technologies such as relational (SQL) databases or files stored on a filesystems.
@@ -803,7 +818,4 @@ If you look at the `Required` interface above, it handles both reading (query) o
 Originally, the Ports and Adapters architecture was called the **Hexagonal Architecture** and you may find references to Hexagonal Architecture in the literature.
 
 Many drawings use a Hexagon to represent the architecture, with the application code being inside in hexagon, the left hand side faces of the hexagon representing the driving ports and the right hand side faces of the hexagon representing the driven ports. It should not be taken that this means that there must be 3 driving ports and 3 driven ports the actual number depends on the complexity of the application (as we have discussed) - Cockburn says he chose a hexagon because he wanted something with multiple faces, and it was easier to draw than a pentagon.
-
-
-
 

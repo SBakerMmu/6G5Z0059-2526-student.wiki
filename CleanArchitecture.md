@@ -1,6 +1,6 @@
 ﻿# Clean Architecture
 
-**Clean Architecture** is another software architecture pattern has things in common with the Ports and Adapters architecture discussed previously (and some other architectural ideas) and was an attempt to bring together multiple ideas into a single actionable idea (Martin, 2018).
+**Clean Architecture** is another software architecture pattern has things in common with the Ports and Adapters architecture discussed previously (and some other architectural ideas) and was an attempt to bring together multiple ideas into a single actionable idea (Martin, 2018 p202).
 
 The discussion of the Ports and Adapters architecture only has inside (the application code) and outside (the technology) and doesn’t specify how the inside is structured. It does however specify that the inside application code defines ports (implemented as `interfaces` in Java) that define the boundaries of the application code and everything else (the outside) drives or is driven by the application code. We are going to take this further and discuss how to structure the application code.
 
@@ -22,9 +22,10 @@ Sometimes there is significant process, algorithm or calculation in the domain i
 
 Together all the business rules (such as the maintaining the invariants or how values are calculated) are implemented within either the Entities, Value Objects or Domain Services. For example, the Basket Entity would have methods to add and remove items, calculate the total price, and apply discounts, potentially using multiple Value Objects and Domain Services.
 
-The domain model should be independent of any particular usage in any software product (i.e. the implementation is common to all possible software products), so for example the same domain model could be used in a web application, a mobile application, or a command-line application.
+- The domain model should be independent of any particular use case (i.e. the implementation is common to all possible usages)
+- The domain model should be independent of any particular usage in any software product (i.e. the implementation is common to all possible software products), so for example the same domain model could be used in a web application, a mobile application, or a command-line application.
 
-> ⚠ The original description and diagram in Martin (2018 Ch8) only talked about Entities. We have expanded our definition of the Domain Model to include Value Objects and Domain Services.
+> ⚠ The original description and diagram in Martin (2018 Ch 22) used the term Entity to describe any code that encapsulated business rules. Domain Driven Design defines an Entity as being an object that is defined by its identity (Evans 2003, p. 91) and also introduces Value Objects and Domain Services. We have expanded our definition of the Domain Model to include Entities (in the DDD sense), Value Objects and Domain Services. What Martin calls Entities we are calling Domain Model.
 
 ## Use Cases
 A **Use Case** is a widely overloaded term, but has a specific meaning when discussing clean architecture.
@@ -33,7 +34,7 @@ A Use Case is a set of actions that provide some value for one of the driving ac
 
 Recall that in Ports and Adapters we described the application code as having a driving port (called by technology) and one or more driven ports (called by the application code).
 
-In clean architecture, a Use Case is implemented in a class that defines and implements one interface for the driving port and requires an uses 0..* driven interfaces. The use case class encapsulates all the behaviour required for a single use case for one driving actor in one software product.
+In clean architecture, a Use Case is implemented in a class that provides and implements one interface for the driving port and requires and uses 0..* driven interfaces. The use case class encapsulates all the behaviour required for a single use case for one driving actor in one software product.
 
 For example, we would write different Use Case components that to create a Basket and update a Basket. Both use cases would use the same Entities and DomainServices, but goals of the driving actors are different, and the inputs and outputs for the Use Case would be different. For example its likely that the "Create Basket" Use Case would take a CustomerId as an input and return a BasketId, whereas the "Update Basket" use case would take a BasketId as inputs.
 
@@ -43,9 +44,12 @@ This makes every use case class independent of other use case class, and avoids 
 
 ## Interface Adapters, Frameworks and Drivers
 
-As with Ports and Adapters, what Clean Architecture calls **Interface Adapters** are the adapters that convert between the requirements of the Use Case component and the requirements of the frameworks and drivers. Frameworks are typically UI frameworks (include Web frameworks), drivers are typically database drivers such as JDBC or JPA, or other drivers for other technologies such as messaging systems.
+As with Ports and Adapters, what Clean ArchitectureMartin (2018 Ch 22) calls **Interface Adapters** are the adapters that convert between the requirements of the Use Case component and the requirements of the frameworks and drivers. Frameworks are typically UI frameworks (include Web frameworks), drivers are typically database drivers such as JDBC or JPA, or other drivers for other technologies such as messaging systems.
 
 ## Example implementation
+
+> ⚠ See the complete *ShippingCostCleanArchitecture* example code from the Student GitHub repository.
+
 
 Converting our example of calculating a shipping charge to a clean architecture style, the `applicationcode` package splits into two packages: `applicationcode.domainmodel` and `applicationcode.usecase`.
 
@@ -54,7 +58,9 @@ applicationcode
 -- domainmodel
 -- usecase
 infrastructure
-Software Product
+-- driving
+-- driven
+SoftwareProduct (class)
 ```
 The `applicationcode.domainmodel` package contains the domain model, which includes a `ShippingRegion` class as an Entity which represents a shipping region as well as the `ShippingCostStrategy` strategy interface and its concrete implementations. The code in the domain model is independent of any particular use case and holds the business rules for calculating a shipping cost.
 
@@ -192,7 +198,7 @@ class UseCase implements Provided {
 
 ```
 
-The database adapter classes in the `infrastructure` package implements the `Required` interfaces and a CLI adapter class in the `infrastructure` package uses the different use cases' `Provided` interfaces to drive the application.
+The database adapter classes in the `infrastructure.driven` package implements the `Required` interfaces and a CLI adapter class in the `infrastructure.driving` package uses the different use cases' `Provided` interfaces to drive the application.
 
 ```mermaid
 classDiagram
@@ -454,7 +460,7 @@ public interface Required {
 }
 
 ```
-It is the job of the driving adapter to map whatever data it receives from the driving actor (e.g. a web request) into the request object that the Use Case expects. The driving adapter will then call the Use Case with the request object.
+It is the job of the driving adapter to map whatever data it receives from the driving actor (e.g. a web request) into the request object that the Use Case provided interface expects.
 
 The use case implementation will then map the request object to the domain model, and map the domain model to the use case response object.
 
@@ -464,13 +470,14 @@ The driven adapter will map its request from the use case to whatever data it ne
 
 The driving adapter will map the use case response object to whatever data it needs to return to the driving actor (e.g. an HTTP response).
 
-| Responsibility                                                                             | Implemented By          |
-|--------------------------------------------------------------------------------------------|-------------------------|
-| Mapping data from Driving Actor to Use Case request                                        | Driving Adaptor         |
-| Mapping Use Case request object to Domain Model                                            | Use Case implementation |
-| Mapping request/response from driven adaptors to Domain Model                              | Use Case implementation |
-| Mapping request/response from driven adaptors and Domain Model to Use Case response object | Use Case implementation |
-| Mapping Use Case response object to date for Driving Actor                                 | Driving Adaptor         |
+| Responsibility                                      | Implemented By          |
+|-----------------------------------------------------|-------------------------|
+| Mapping data from Driving Actor to Use Case request | Driving Adaptor         |
+| Mapping Use Case request object to Domain Model     | Use Case implementation |
+| Mapping Domain Model to Required interface          | Use Case implementation |
+| Mapping Required interface to Driven Actor          | Driven Adaptor          |
+| Mapping Domain Model to Use Case response object    | Use Case implementation |
+| Mapping Use Case response object for Driving Actor  | Driving Adaptor         |
 
 This is potentially a lot of mapping code, and so we might allow some shortcuts by allowing both the Driving Adapter and the Driven Adapter to depend on classes the Domain Model, so that they can use the domain model directly rather than having to map to and from objects defined by the Use Case.
 
@@ -539,7 +546,7 @@ Using the ideas of Ports and Adapters, we have defined an architecture that is
 - Independent of any database technology, or indeed any technology for persisting data
 - Independent of any technology that the application code might want to use to talk to the outside world (sending email or SMS messages, for example)
 
-We write adaptors to adapt the needs of the driving and driven actors to the needs of the application code.
+We write adapters to adapt the needs of the driving and driven actors to the needs of the application code.
 
 Clean Architecture takes this further by defining a Domain Model and Use Cases, which allows us to structure the application code into a common domain model that is independent of any particular use case, and use cases that encapsulate the behaviour required by a specific actor. We have further refined the architecture by suggesting that use cases use request and response objects at their boundaries, which allows us to validate the inputs (and potentially) outputs of the use case. The Domain Model is independently testable, as is each individual use case implementation.
 
