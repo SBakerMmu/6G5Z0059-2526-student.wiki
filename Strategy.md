@@ -2,7 +2,7 @@
 
 In our Product example we obtained a selling price by using a pair of polymorphic classes (FullPrice or DiscountedPrice). It allowed the Product class to vary its behavior(determining what is the selling price) depending on if we were working with either a FullPrice or DiscountedPrice.
 
-In the UK we apply a sales tax called **Value Added Tax** or **VAT** to the selling price to calculate the actual price that the customer pays. 
+In the UK we apply a sales tax called **Value Added Tax** or **VAT** to the selling price to calculate the actual price that the customer pays.
 Most products have VAT applied at **Standard Rate** which at time of writing is 20%, although it does vary (VAT rates have been 8%, 10%, 12.5%, 15%,17.5 and 20% at various times).
 
 Some products (food for example) do not attract VAT at all and arguments about whether an item should be zero-rated can be [complex](https://www.gov.uk/hmrc-internal-manuals/vat-food/vfood6260). There are also rules (which we are going to conveniently ignore for now) about rounding the calculated VAT amount.
@@ -14,7 +14,7 @@ We could manage the  ate by passing in some indicator (a string or an enum) to i
     double getTax(String rate){
 
         double taxRate = 0.0d
-        
+
         if(rate == "Zero")
         {
             taxRate = 0.0d
@@ -124,7 +124,7 @@ class ProductPrice {
 ```
 
 
-Now the Product class works with the interface to calculate the tax 
+Now the Product class works with the interface to calculate the tax
 
 ``` Java
 class Product {
@@ -247,13 +247,13 @@ public interface Strategy {
 }
 
 public class Context {
-    
+
     private final Strategy strategy;
 
     public Context(Strategy strategy) {
         this.strategy = strategy;
     }
-    
+
     public void operation()
     {
         strategy.algorithm();
@@ -273,14 +273,14 @@ public class ConcreteStrategy implements Strategy {
 }
 
 public class Example {
-    
+
     static void RunExample()
     {
         Strategy strategy = new ConcreteStrategy();
         Context context = new Context(strategy);
         context.operation(); //will use the provided ConcreteStrategy
     }
-    
+
 }
 ```
 
@@ -288,32 +288,64 @@ The Strategy pattern is one of the simplest but most common of the patterns desc
 
 ## Aggregation over Class Inheritance.
 
-We could have managed the variation in tax calculations using class inheritance, creating multiple subclasses of Product. Handling this kind of variation mixes up the variation with things that stay the same (such as the pricing variables). The method of calculating tax could also apply elsewhere (calculating tax on services such as delivery or gift wrapping). 
+We could have managed the variation in tax calculations using class inheritance, creating multiple subclasses of Product. Handling this kind of variation mixes up the variation with things that stay the same (such as the pricing variables). The method of calculating tax could also apply elsewhere (calculating tax on services such as delivery or gift wrapping).
 
 With **Aggregation**, one class (the **aggregate**) containing references to other types (the **aggregated components**). The **aggregate** acts as a container for its components. The aggregate provides the public interface to its clients, and delegates work to the aggregated components (another example of encapsulation or hiding implementation detail from the client).
 
 Aggregation is preferred over Inheritance because:
 
-- Aggregated components (such as the TaxCalculation) can be developed and tested independently of (in this case) the Product class. The decouples the implementation of TaxCalculations completely from the implementation of Product. 
-- In Java only single inheritance is permitted, so by aggregating multiple strategies we can deal with multiple, independent variations 
+- Aggregated components (such as the TaxCalculation) can be developed and tested independently of (in this case) the Product class. The decouples the implementation of TaxCalculations completely from the implementation of Product.
+- In Java only single inheritance is permitted, so by aggregating multiple strategies we can deal with multiple, independent variations
 
 Some  practical issues with using Class Inheritance
 
 - Easy to get inheritance wrong (inheritance is strictly an “is-a” relationship).
 - Exposes protected implementation detail to subclasses, breaking encapsulation.
 - Changes in the super class cascade to all subclasses, unintentionally breaking subclasses.
-- Much more difficult (in Java) to handle multiple variations - you get a combinatorial explosion of subclasses (imagine there are two things that vary, and each one has two different variations - that's four subclasses in Java). 
+- Much more difficult (in Java) to handle multiple variations - you get a combinatorial explosion of subclasses (imagine there are two things that vary, and each one has two different variations - that's four subclasses in Java).
 
 As guidance, we suggest that class inheritance is best kept for where classes have fields in common (and therefore common accessors and constructors) and common behavior (DRY again), rather than being the first choice for handling variation on behavior. Instead, look first to manage variation (such as different tax calculations) by **aggregating** a type that handles the variation (in this case a Tax Calculation type).
 
-> ⚠ You will also find principle also described as **Composition over Inheritance**. Composition in UML (our reference for terminology) has a specific meaning as a stronger form of Aggregation. Under the UML definition, Composition means a form of aggregation where the aggregating object owns the composed objects and manages their lifetimes, which isn't always the case, so we have used the term Aggregation instead.
+> ⚠ You will also find principle also described as **Composition over Inheritance**. Composition in UML (our reference for terminology) has a specific meaning as a stronger form of Aggregation. Under the UML definition, Composition means a form of aggregation where the aggregate object owns the composed objects and manages their lifetimes. With composition the aggregated components do not have a life outside their owner, they are created, initialised and destroyed by their owner. Composition occurs when the  which isn't always the case, so we have used the term Aggregation instead.
 
+> ⚠ Another term you may hear is **aggregate root**. This refers to the top-level object that aggregates other objects. The principle is that the aggregate root is responsible for enforcing the invariants across the entire aggregate graph. To make this possible all the aggregated components are invisible to the client of the aggregate root - all access to objects within the aggregate must go through the aggregate root's API, which is how the aggregate root can enforce the aggregate's invariants.
+> In the example below the Order class is the aggregate root, it aggregates OrderItems, ShippingAddress and PaymentDetails. The client of the Order class cannot access the OrderItems, ShippingAddress or PaymentDetails directly - all access must go through the Order class API.
+
+```mermaid
+
+classDiagram
+    class Order {
+        List~OrderItem~ items
+        ShippingAddress shippingAddress
+        PaymentDetails paymentDetails
+        +addItem(String name, double price, int quantity)
+        +setShippingAddress(String addressLine1, String addressLine2, String city, String postcode, String country)
+        +setPaymentDetails(String cardNumber, String cardHolderName, String expiryDate, String cvv)
+    }
+
+    class OrderItem {
+        // Order item details
+    }
+
+    class ShippingAddress {
+        // Address details
+    }
+
+    class PaymentDetails {
+        // Payment details
+    }
+
+    Order "1" o-- "*" OrderItem : contains
+    Order "1" o-- "1" ShippingAddress : has
+    Order "1" o-- "1" PaymentDetails : has
+
+```
 
 ## The Open Closed Principle
 
-Using the Strategy pattern supports the **Open/Closed principle (OCP)**, which proposes that classes and methods should be "open for extension but closed for modification"  (Martin and Martin, 2007 p122). Under the open/closed principle an ideal design would allow you to extend (introduce another variation) by writing only new code, rather than modifying existing code. 
+Using the Strategy pattern supports the **Open/Closed principle (OCP)**, which proposes that classes and methods should be "open for extension but closed for modification"  (Martin and Martin, 2007 p122). Under the open/closed principle an ideal design would allow you to extend (introduce another variation) by writing only new code, rather than modifying existing code.
 
-Ideally, classes and methods are "open for extension" (open meaning available to be extended) by having a mechanism for adding a variation and "closed for modification" (closed meaning the implementation is finished and forbidden to be changed) which means that extension does not require the original source code to change. 
+Ideally, classes and methods are "open for extension" (open meaning available to be extended) by having a mechanism for adding a variation and "closed for modification" (closed meaning the implementation is finished and forbidden to be changed) which means that extension does not require the original source code to change.
 
 
 If managing variation (such as different ways of calculating tax) depends on if/then or switch statements, then it is impossible to extend the cases being handled without changing the source - with all the possibilities of breaking something in the process. Using the strategy pattern we can extend the Product class with new ways of calculating tax by added a new implementations of the TaxCalculation interface and passing an instance of the new calculation into an instance of the existing and unmodified Product class. Our Product class obeys the OCP - it is closed for modification and open for extension.

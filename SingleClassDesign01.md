@@ -323,13 +323,15 @@ public class Product {
 As well as hiding implementation from non-related classes, you also need to prevent unintended access to implementation by subclasses for the same reasons. Again the `private` access modifier keeps things private, but to make internals of the superclass accessible to subclasses the `protected` access modifier is used.
 
 ## Accessibility summary
-| 	                               | public 	 | protected 	 | default (package private) 	 | private |
-|---------------------------------|----------|-------------|-----------------------------|---------|
-| Same class 	                    | Yes 	    | Yes 	       | Yes 	                       | Yes     |
-| Class in same package 	         | Yes 	    | Yes 	       | Yes 	                       | No      |
-| Subclass in same package 	      | Yes 	    | Yes 	       | Yes 	                       | No      |
-| Class in different package 	    | Yes 	    | No 	        | No 	                        | No      |
-| Subclass in different package 	 | Yes 	    | Yes 	       | No 	                        | No      |
+
+|                                 | public | protected | default (package private) | private |
+|---------------------------------|--------|-----------|---------------------------|---------|
+| Same class                      | Yes    | Yes       | Yes                       | Yes     |
+| Class in same package           | Yes    | Yes       | Yes                       | No      |
+| Subclass in same package        | Yes    | Yes       | Yes                       | No      |
+| Class in different package      | Yes    | No        | No                        | No      |
+| Subclass in different package   | Yes    | Yes       | No                        | No      |
+
 
 ## More on Packages and Imports
 Writing `import` declarations for specific classes or interfaces allows client code to use the class or interface name without qualification. These are called **single type** import declarations, and they specify the fully qualified name once, so you can use the simple class or interface many times in the Java file. Behind the scenes the compiler is still using fully qualified names, it is just using the import statement to generate the fully qualified name from the simple name.
