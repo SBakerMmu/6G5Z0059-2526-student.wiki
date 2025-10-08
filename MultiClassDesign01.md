@@ -42,46 +42,23 @@ We have selected some sub-characteristics from the standard (British Standards I
 
 These are all desirable characteristics of a program or set of programs. The question is how practically do you go about writing code that has these desirable characteristics?
 
-## Making things More modular - Coupling and Cohesion
-You can't read much literature on software design without coming across the terms **coupling** and **cohesion**.
-
-Coupling means fasten together or connect two things. When two classes are coupled its more likely you have to take into account something about another class in order to safely modify the first class.
-
-Cohesion is a measure of how closely the responsibilities of a class are related together.
-
-A small amounts of coupling is good for maintainability, a lot of coupling is bad. High cohesion is good for maintainability, low cohesion is bad.
-
-Recall we defined a class that calls any **member** (fields or methods) of your class as being a **client** of your class. Conversely, the class being called is a **supplier** to a client.
-
-There is a many-to-many (written as `*..*`) relationship between clients and suppliers - one client may have many suppliers, one supplier may have many clients.
-
-- There is coupling to a supplier class where a client class calls any member of the supplier class. This includes any classes that inherit (using the extends keyword) the class because the subclass uses members of the superclass.
-- When there is any form of coupling to a supplier class, we also say that the client class has a **dependency** on the supplier class or there is a **connection** between the client and the supplier classes.
-- The amount of coupling to the supplier class is related to the number of client classes that couple to it and the number of times in the code base client classes use the supplier class.
-- Big classes tend to have a lot of clients, and their internal implementation depend on a lot of suppliers.
-
-
-Where there is coupling, then
-
-- When we make a change in the signature of any members or constructors of the supplier class, we must change and recompile all the code that is coupled to the supplier.
-- When we make a change in the implementation of any operations implemented by the supplier, we need to retest all the code that is coupled to the supplier.
-
-Coupling between classes is necessary because classes need to work together to solve problems. We *want* to ensure that key concepts and rules are implemented in a single class that is reused within the system (the **Don't Repeat Yourself or DRY principal**), but this of course means that this class will be a supplier to many clients.
-
-We cannot avoid coupling, but we want to reduce the amount of *accidental* or *unnecessary* coupling between classes where we can. Accidental or unnecessary coupling makes the maintainability of our product worse. Where we do have coupling, we want a design where modules interact through well-defined interfaces and have minimal dependencies on each other's internal workings (in which case we have the desirable property of being **loosely coupled**).
-
->⚠  "Low coupling" is more quantitative: the amount of coupling between modules. "Loosely coupled" more qualitative - a description of the relationship between modules.
-
-Our defences against accidental and unnecessary coupling are:
-
-- Ensuring we have good **Encapsulation** which we covered earlier - encapsulation ensures that private implementation detail does not "leak" and cannot be accessed by clients. This means careful thought as to what exactly you are making `public` or `package public` in Java classes. Careful attention to the public and package public interfaces make you class a good module.
-- Following the **Single Responsibility Principal**. The term **cohesion** refers to the degree to which the members of a class belong together and how well they relate to each other. These days we prefer to think in terms of class responsibilities, the smaller the number of responsibilities (ideally one) then more likely it is that all the members of a class are working towards the same goal.
-
-> ⚠ An important point to make is that coupling is only an issue if the supplier class changes. For example, the Java String class must be a dependency of just about every Java program written and in any given Java program most classes will depend on the Java String class. In practice this is not an issue, because the Java String class does not change. It is a **Stable Dependency**. How much coupling is going to affect your maintainability depends on the stability of the dependencies.
->
-> Java primitives are part of the language and therefore stable. Classes in the Java standard library packages are highly stable. Value Objects are typically stable because they represent fundamental values in the program. Widely used industry libraries are stable. The issues of coupling generally apply to code written specifically for your project that is influenced by stakeholders such as the users of the software.
 
 ## The Single Responsibility Principle (SRP)
+
+The term **cohesion** refers to the degree to which the members of a class belong together and how well they relate to each other. The term was coined by Larry Constantine in the 1960s when he was working on structured programming.
+
+- A class with high cohesion has elements that are all focused on a single, well-defined responsibility - all the fields and methods of the class are related to that responsibility.
+- A class with low cohesion has elements that are not related to each other - the fields and methods of the class are not related to a single responsibility.
+
+Responsibility is the duty or role of a class in an application. A class might have a
+
+- knowing responsibility - it knows something about the domain (for example a Product class in an e-commerce system knows about product code, name, description and price).
+- service responsibility - it provides a service to other classes (for example a TaxCalculator class in an e-commerce system provides a service to calculate tax on a monetary amount).
+- controlling responsibility - it controls the flow of an operation (for example a CheckoutController class in an e-commerce system controls the sequence of operations when a customer checks out).
+
+A class with a single responsibility has one reason to change. A class with multiple responsibilities has multiple reasons to change.
+
+The smaller the number of responsibilities (ideally one) then more likely it is that all the members of a class related to each and are  working towards the same goal - **high cohesion**.
 
 We can now refine our discussion about why giving classes a single responsibility is important.
 
@@ -90,7 +67,7 @@ We can now refine our discussion about why giving classes a single responsibilit
 - A single responsibility class is more likely to limit the effect of changes (improves modularity).
 - A single responsibility class is easier to understand because it just has one role in the program and has fewer lines of code (improves analysability).
 
-The SRP sounds a simple principle, but it is hard to identify and separate responsibilities into classes.
+The SRP sounds a simple principle, but it is hard to identify and assign responsibilities into classes.
 
 There is a tendency when coding to add functionality to classes we already have, rather than asking if this is a separate responsibility. We also have many technical, cross-cutting concerns to deal with when producing real systems.
 
