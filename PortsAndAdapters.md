@@ -433,7 +433,7 @@ classDiagram
    }
 
     ShippingCostCalculator ..|> Provided
-    ShippingCostCalculator ..> Required
+    ShippingCostCalculator ..> Required : << use >>
     ShippingCostDatabaseAdapter ..|> Required
 
 

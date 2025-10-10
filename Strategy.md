@@ -235,7 +235,7 @@ classDiagram
   }
 
 
-  Context --> Strategy : uses
+  Context ..> Strategy : << use >>
   ConcreteStrategy ..|> Strategy
 ```
 

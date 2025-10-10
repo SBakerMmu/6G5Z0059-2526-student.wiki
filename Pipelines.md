@@ -2,20 +2,20 @@
 
 We have discussed that classes that a subject to variation are open for extension but closed for modification - the open/closed principle (OCP).
 
-An ideal design would allow you to extend (introduce another variation) by writing only new code, rather than modifying existing code. Classes and methods are "open for extension" (open meaning available to be extended) by having a mechanism for adding a variation and "closed for modification" (closed meaning completed and forbidden to be changed) which means that extension does not require the original source code to change. 
+An ideal design would allow you to extend (introduce another variation) by writing only new code, rather than modifying existing code. Classes and methods are "open for extension" (open meaning available to be extended) by having a mechanism for adding a variation and "closed for modification" (closed meaning completed and forbidden to be changed) which means that extension does not require the original source code to change.
 
-There are other ways to change or add to the behavior of an existing class. 
+There are other ways to change or add to the behavior of an existing class.
 
 ## Utility Classes and Helper Methods
 
 There may be times when you need to add additional functionality to a class, and you do not have the ability to extend or change the source code for the original class.
 
-For example, you are given the Price class and cannot change it, but want to split the Price into Pounds and Pence. We can write **Helper Methods** in a utility class. 
+For example, you are given the Price class and cannot change it, but want to split the Price into Pounds and Pence. We can write **Helper Methods** in a utility class.
 
-``` Java 
+``` Java
 final class PriceUtility {
 
-    
+
     private PriceUtility()
     {
     }
@@ -41,25 +41,25 @@ PriceUtility.getPence(product.getPrice());
 There are some specific features about this utility class. It is never intended to be instantiated because we just need a class to hold some static helper methods. To achieve this:
 
 - The utility class entirely consists of `static` methods and has no fields.
-- The class has a private default constructor, so no code can ever create an instance of the class. 
-- The class is declared `final`. The `final` keyword prevents anyone from inheriting (subclassing using the `extends` keyword) the class.  
+- The class has a private default constructor, so no code can ever create an instance of the class.
+- The class is declared `final`. The `final` keyword prevents anyone from inheriting (subclassing using the `extends` keyword) the class.
 - Because a final class never has any subclasses, the methods of a final class can never be overridden.
 
 ## Adding Methods to Interfaces and providing a default implementation
 
-We have already discussed that any methods defined by a Java interface are inherently abstract, and that any class that implements the interface must provide concrete implementations of all the abstract methods. 
+We have already discussed that any methods defined by a Java interface are inherently abstract, and that any class that implements the interface must provide concrete implementations of all the abstract methods.
 
-If we add another abstract method to the interface, then all classes that implement the interface will have to implement the new method.   
+If we add another abstract method to the interface, then all classes that implement the interface will have to implement the new method.
 
 It is possible to write concrete methods as part of a Java interface with an implementation, providing these methods are `private`, `static` or `default`.
 
-A default method is a method declared in an interface with the `default` modifier and provides a default implementation for any class that implements the interface. Default methods can only use their parameters or other methods declared within the interface.     
+A default method is a method declared in an interface with the `default` modifier and provides a default implementation for any class that implements the interface. Default methods can only use their parameters or other methods declared within the interface.
 
 Default methods on interfaces therefore allow you to add a method to the interface without having to change (re-open) all implementing classes, providing the default behavior can be implemented entirely using other members of the interface. Default methods can be overridden by concrete classes if the concrete class needs a different implementation to the default.
 
 ## Adding to or Changing behaviors using Decorators
 
-In a previous example we had a Product class that represented a product we might sell in a store or on Amazon. These products have the characteristic that they have a fixed specification which never changes - customers would not want to order a product from a website based on its description and a photo and get something different. 
+In a previous example we had a Product class that represented a product we might sell in a store or on Amazon. These products have the characteristic that they have a fixed specification which never changes - customers would not want to order a product from a website based on its description and a photo and get something different.
 
 If the product specification changed, then we would create a new product identity (a new GTIN13 or ASIN code) and a new product record. For example the specification of a T-Shirt is its style, its colour and its size. If we change any one of those attributes, then it becomes a different version of the T-Shirt. In our warehouse we would be careful to keep the stocks of the old product version, and the new product version separate.
 
@@ -91,7 +91,7 @@ We can see from this analysis only the base is mandatory (in theory a customer c
 
 We start with an interface that describes the behavior we require and a helper method to display the result.
 
-> ⚠ Following the guidance for class design, examples should really use Value Objects for descriptions and prices, but have used primitives for now to simplify the example  
+> ⚠ Following the guidance for class design, examples should really use Value Objects for descriptions and prices, but have used primitives for now to simplify the example
 
 ``` Java
 interface PizzaComponent {
@@ -104,7 +104,7 @@ private static void show(PizzaComponent pizza) {
     System.out.format("Price %.2f\n", pizza.getPrice());
 }
 ```
-A pizza starts with a base, so we create a class representing a PizzaBase that implements the PizzaComponent interface. 
+A pizza starts with a base, so we create a class representing a PizzaBase that implements the PizzaComponent interface.
 
 ```Java
 class PizzaBase implements PizzaComponent {
@@ -138,7 +138,7 @@ show(base);
 Order for Italian Base
 Price 2.50
 ```
-We can create another class representing the sauce, that aggregates the previous PizzaComponent and 'layers' the sauce around the previous component. 
+We can create another class representing the sauce, that aggregates the previous PizzaComponent and 'layers' the sauce around the previous component.
 
 ```Java
 class Sauce implements PizzaComponent {
@@ -177,11 +177,11 @@ Order for Italian Base, Tomato Sauce
 Price 4.50
 ```
 
-- The `Sauce` class **aggregates** (wraps) a `PizzaComponentInterface`, so when we call any of the `PizzaComponentInterface` operations on the instance of the Sauce class it can call the same method on the wrapped instance, adding to or changing the output of the call to the previous component. In this case we are adding to the result of the call to the previous component in the case of `getPrice()` and modifying the result in the case of `getDescription()`;  
+- The `Sauce` class **aggregates** (wraps) a `PizzaComponentInterface`, so when we call any of the `PizzaComponentInterface` operations on the instance of the Sauce class it can call the same method on the wrapped instance, adding to or changing the output of the call to the previous component. In this case we are adding to the result of the call to the previous component in the case of `getPrice()` and modifying the result in the case of `getDescription()`;
 - Both the `PizzaBase` and `Sauce` classes implement the `PizzaComponentInterface`, so the client code (in this example the `show()` function) works with the `PizzaComponentInterface`, so it doesn't know which actual (concrete) component it is talking to. Therefore, we can build an order that just comprises a PizzaBase instance or comprises instances of Sauce and PizzaBase. Where we have wrapped the PizzaBase component, we have added functionality to our PizzaBase.
 - For this to work all the components must implement the `PizzaComponentInterface`.
 
-Toppings and cheeses are more implementations of the PizzaComponent interface, again wrapping (aggregating) the previous chain of components.    
+Toppings and cheeses are more implementations of the PizzaComponent interface, again wrapping (aggregating) the previous chain of components.
 
 ```Java
 
@@ -258,16 +258,16 @@ We could even format the code to resemble the actual layering in real Pizzas.
                                         ), "Mushroom", 0.50d
                                     ), "Cheddar", 1.50d
                                 );
-                                
-show(pizza);                                
+
+show(pizza);
 
 //Output
 Order for Stuffed Crust Base, BBQ Sauce, Mushroom Topping, Cheddar Cheese
 Price 8.30
 ```
-Depending on how many components have been linked together, the client code (in this case show()) will call a chain of `1..*` implementations of the PizzaComponent interface. 
+Depending on how many components have been linked together, the client code (in this case show()) will call a chain of `1..*` implementations of the PizzaComponent interface.
 
-This design pattern is called the **Decorator** (or sometimes the **Wrapper**) pattern, and allows one implementation of the interface to add to or change the call being made to a previous implementation of the interface.  
+This design pattern is called the **Decorator** (or sometimes the **Wrapper**) pattern, and allows one implementation of the interface to add to or change the call being made to a previous implementation of the interface.
 
 In its general form the Decorator pattern looks like this:
 
@@ -278,7 +278,7 @@ classDiagram
     }
 
     <<interface>> Component
-    
+
     class ConcreteComponent {
         operation()
     }
@@ -291,7 +291,7 @@ classDiagram
 
     Component <|.. ConcreteComponent
     Component <|.. ConcreteDecorator
-    ConcreteDecorator o-- Component
+    ConcreteDecorator ..>  Component: << use >>
 ```
 
 Define the interface for the component that needs decorating.
@@ -310,7 +310,7 @@ public class ConcreteComponent implements Component {
 }
 
 ```
-Create one or more concrete Decorators that also implement the Component interface. Decorators can add functionality before the call or after the call to the inner component. As the Decorator aggregates a Component interface, then one concrete Decorator could be calling another Decorator(s) or the original Concrete Component.  
+Create one or more concrete Decorators that also implement the Component interface. Decorators can add functionality before the call or after the call to the inner component. As the Decorator aggregates a Component interface, then one concrete Decorator could be calling another Decorator(s) or the original Concrete Component.
 
 ```Java
 class ConcreteDecorator implements Component{
@@ -331,7 +331,7 @@ class ConcreteDecorator implements Component{
 }
 ```
 
-The client code is unaware if they are referencing the original component or a decorator. 
+The client code is unaware if they are referencing the original component or a decorator.
 ```Java
 Component component = new ConcreteComponent();
 component  = new ConcreteDecorator(component);
@@ -341,7 +341,7 @@ component.operation();
 Decorators provide a form of subclassing. In Java subclassing the subclass extends the superclass and can add or replace functionality provided by the superclass. Using conventional subclassing the functionality is decided at compile time. With decorators, the functionality is decided dynamically at runtime by adding one or more decorators.
 
 ## Changing Decorators into Chains of Responsibility
-In the pizza example, the operation implementation in the Decorator (in the example 'getPrice' or 'getDescription' operations) always called the same operation on the inner component, so it always passed the call from the client down the chain of Decorators until the call chain ended on the original component we wanted to decorate. 
+In the pizza example, the operation implementation in the Decorator (in the example 'getPrice' or 'getDescription' operations) always called the same operation on the inner component, so it always passed the call from the client down the chain of Decorators until the call chain ended on the original component we wanted to decorate.
 
 We could write a form of decorator that **handled** the operation itself and does not pass it on to the inner component. For example, imagine we wanted to look something up in a database, but we have two or more databases that might contain the record (looking up academic references would be an example, there are potentially many databases to search). We would assemble a chain of components as before, but in this case:
 
@@ -359,7 +359,7 @@ interface SearchHandler {
 ```
 Write a concrete class that looks up the DOI in a particular database. We would write one of these for each database we want to consult. If the reference was not found in the database, pass on to the next implementation of `SearchHandler`.
 
-```Java 
+```Java
 class DatabaseHandler implements SearchHandler {
     private final SearchHandler successor;
 
@@ -392,7 +392,7 @@ class DefaultHandler implements SearchHandler{
     }
 }
 ```
-At runtime, we can assemble a chain of these database lookups, each responsible for a particular database. The final DefaultHandler at the end of the chain just returns false. 
+At runtime, we can assemble a chain of these database lookups, each responsible for a particular database. The final DefaultHandler at the end of the chain just returns false.
 
 ```Java
 SearchHandler handler = new DatabaseHandler(new DefaultHandler());
@@ -414,11 +414,11 @@ classDiagram
         successor: Handler
         operation()
     }
-    
+
     class DefaultHandler {
         operation()
     }
-    
+
     ConcreteHandler ..|> Handler
     DefaultHandler ..|> Handler
 ```
@@ -429,7 +429,7 @@ interface Handler {
     void operation();
 }
 ```
-We must have a default handler 
+We must have a default handler
 
 ```Java
 class DefaultHandler implements Handler {
@@ -468,10 +468,10 @@ Decorators provide us with a way of enhancing (adding or changing functionality)
 In large-scale software systems there is often functionality that we want to add to our code that has nothing to do with the core business functionality. Chaining components can help us satisfy these requirements.
 
 
-| Concern                    | Requirement                                                                                                                                                                                                                                                                                                                                                                                                          | Pattern to use                                                                                                                                                                                                                                                                                                                                              |                                                                                                                                                                                      
+| Concern                    | Requirement                                                                                                                                                                                                                                                                                                                                                                                                          | Pattern to use                                                                                                                                                                                                                                                                                                                                              |
 |----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Security 	                 | Checking if the user has been authenticated and has permission (is authorised) to call the method.                                                                                                                                                                                                                                                                                                                   | Chain of Responsibility - if the user is not authenticated or authorised the call chain terminates in the authentication or authorisation handler and is not passed down the chain to the requested service.                                                                                                                                                | 
-| Logging 	                  | Logging methods have been called, what parameters were used and what the method call returned.                                                                                                                                                                                                                                                                                                                       | Decorator - call is always passed down the chain, logging is  additional functionality added to the method call.                                                                                                                                                                                                                                            | 
+| Security 	                 | Checking if the user has been authenticated and has permission (is authorised) to call the method.                                                                                                                                                                                                                                                                                                                   | Chain of Responsibility - if the user is not authenticated or authorised the call chain terminates in the authentication or authorisation handler and is not passed down the chain to the requested service.                                                                                                                                                |
+| Logging 	                  | Logging methods have been called, what parameters were used and what the method call returned.                                                                                                                                                                                                                                                                                                                       | Decorator - call is always passed down the chain, logging is  additional functionality added to the method call.                                                                                                                                                                                                                                            |
 | Monitoring                 | Like logging, but instead of recording details about the call, record how many times the method is called or how long it takes to execute. For example, when the performance of a system slows, we need to understand performance at the method level to see which parts of the system are being slow to respond                                                                                                     | Decorator because the call is always passed down the chain, monitoring is additional functionality added to the method call.                                                                                                                                                                                                                                |
 | Error handling and retry 	 | Catching errors and retrying the call. This is particularly useful when we are calling a service over a network or the internet  which can have temporary service interruptions due to temporary network loss, temporary service availability due to maintenance, or just being too busy. These are all examples of **Transient Errors**, errors that might correct themselves, so that another attempt may succeed. | Usually Decorator because the call is always passed down the chain and any errors returned to the caller after a number of retries. A **Circuit Breaker** refuses to pass the call down the chain if more then a certain number of errors have occurred, which is more of a Chain of Responsibility. Circuit Breakers usually reset after some time period. |
 | Timeouts 	                 | Operations that take over a particular time are unlikely to succeed. Terminate the call if it takes longer than required.                                                                                                                                                                                                                                                                                            | A Chain of Responsibility Component that always forwards the call but can return to its client before the successor call completes.                                                                                                                                                                                                                         |

@@ -40,9 +40,9 @@ class MyClass {
     }
 }
 ```
-Finally, we can implement an actual (concrete) Observer that outputs a message to the terminal. 
+Finally, we can implement an actual (concrete) Observer that outputs a message to the terminal.
 
-``` Java 
+``` Java
 class ConsoleObserver implements MyClassObserver {
     @Override
     public void onOperationCalled(String parameter) {
@@ -81,7 +81,7 @@ There are some important things to note about this arrangement:
 
 - MyClass now does not have to include code that is not relevant to its core responsibility - it just notifies its Observer, and the Observer implementation decides what to do with the notification. Handling the notification is now the core responsibility of the Observer.
 - We can provide alternative Observers implementations which change how the notification is handled, without changing code inside MyClass - we can extend functionality by adding new classes, which is one of our key design goals. For example, I could write a different Observer implementation that sent me an SMS message when it handled the `onOperationCalled` notification.
-- This looks similar to the **Strategy** pattern, but instead providing a strategy to be used inside the class under observation, the class under observation is *pushing* notifications outside the class. 
+- This looks similar to the **Strategy** pattern, but instead providing a strategy to be used inside the class under observation, the class under observation is *pushing* notifications outside the class.
 
 In practice, we need our Observable classes to support `0..*` Observers. As well as supporting more than one Observer, we do not have to attach any Observers to the Observable (and then we do not have to write null observers).
 
@@ -120,7 +120,7 @@ myClass.myOperation("ABC123");
 
 > ☑ The Observer/Observable pattern is so useful that there is a general purpose implementation of the pattern in the java.util package. However, it has some drawbacks, including the fact that your class must inherit from the abstract Observable class. Our guidance would be not to use the general purpose implementation and to write specific implementations to suit your particular problem.
 
-For a (slightly) more realistic example, let us return to our Pizza Restaurant. We previously looked at a way of describing a pizza and calculating its price. We now need to save an order containing multiple pizzas together with other details such as the order number. 
+For a (slightly) more realistic example, let us return to our Pizza Restaurant. We previously looked at a way of describing a pizza and calculating its price. We now need to save an order containing multiple pizzas together with other details such as the order number.
 
 We will still use the Decorator pattern to build our pizza descriptions and prices, but first, let us create a Pizza class that holds the Pizza components.
 
@@ -133,13 +133,13 @@ class Pizza {
 
         this(new PizzaBase(baseName, price));
     }
-    
+
     private Pizza(PizzaBase base) {
         components = base;
     }
 
     public Pizza addSauce(String name, double price) {
-        components = new Sauce(components, name, price); 
+        components = new Sauce(components, name, price);
         return this;
     }
 
@@ -147,7 +147,7 @@ class Pizza {
         components = new Topping(components, name, price);
         return this;
     }
-    
+
     public Pizza addCheese(String name, double price) {
         components = new Cheese(components, name, price);
         return this;
@@ -165,7 +165,7 @@ class Pizza {
 
 Next, create an Order class that holds multiple Pizzas. When we create the Order we want to assign it a table number, so we can deliver the correct order to the correct restaurant table, and when we save the Order we will use Observers to handle the consequences of taking an order.
 
-The OrderObserver interface has a single `onSave()` method with the Pizza object as its parameter. In this case we are not making any decisions about what we are going to provide our Observers as a notification, we are going to give the Observer the whole Pizza object. 
+The OrderObserver interface has a single `onSave()` method with the Pizza object as its parameter. In this case we are not making any decisions about what we are going to provide our Observers as a notification, we are going to give the Observer the whole Pizza object.
 
 ```Java
 interface OrderObserver {
@@ -211,9 +211,9 @@ class Order {
     }
 }
 ```
-Our requirements are that when a customer places an order, we want to save it to a database and tell the kitchen to start preparing the food. The kitchen has a printer and when the order is saved we want to print a **dupe** of the order on the kitchen printer. In the restaurant business, a **dupe** is a duplicate of an order receipt provided to the kitchen staff. The printed dupe is how the order details get passed from the front of house (where customers are) to the kitchen. When the food is ready the kitchen puts the dupe with the dishes, so when the server picks up the food, they know which table the food is for.  
+Our requirements are that when a customer places an order, we want to save it to a database and tell the kitchen to start preparing the food. The kitchen has a printer and when the order is saved we want to print a **dupe** of the order on the kitchen printer. In the restaurant business, a **dupe** is a duplicate of an order receipt provided to the kitchen staff. The printed dupe is how the order details get passed from the front of house (where customers are) to the kitchen. When the food is ready the kitchen puts the dupe with the dishes, so when the server picks up the food, they know which table the food is for.
 
-The KitchenPrinter class converts an Order object into a printed representation. 
+The KitchenPrinter class converts an Order object into a printed representation.
 
 > ⚠ In a real system this code is having to deal with all the complexities of an actual mechanical printer. Search "Star Micronics Kitchen Printer" to see specifications for a typical printer. Other printer types are available.
 
@@ -252,25 +252,25 @@ order.addPizza(pizza2);
 
 order.save();
 
-//The KitchenPrinter object prints 
+//The KitchenPrinter object prints
 // Table Number 10
 // 1. Italian Base, Tomato Sauce, Pineapple Topping, Cheddar Cheese
 // 2. Stuffed Crust Base, Tomato Sauce, Mushroom Topping
 // ==============
 ```
-Here we have used the Observer pattern to handle a business event - the taking of a restaurant order. We have separated out the code for saving an order from the code that prints the duplicate, and indeed any code that we want to run as a side effect of taking an order. 
+Here we have used the Observer pattern to handle a business event - the taking of a restaurant order. We have separated out the code for saving an order from the code that prints the duplicate, and indeed any code that we want to run as a side effect of taking an order.
 
-The Decorator pattern allowed us to change or augment the behavior of class without having to changing its source code, the Observer pattern allows us to add side effects (actions that are consequences of a change in the class state) to a class without changing its source code. 
+The Decorator pattern allowed us to change or augment the behavior of class without having to changing its source code, the Observer pattern allows us to add side effects (actions that are consequences of a change in the class state) to a class without changing its source code.
 
 Unlike Decorators which must implement the same interface as the class being decorated, the observer pattern allows you to many different notifications to the Observer interface at runtime (for example we would need different Observer classes depending on the model of Kitchen Printer in use in that particular restaurant). Adding new Observers at runtime is also simple. For example, we might want to sound a buzzer in the kitchen to alert them that a new order has been taken, so the Kitchen staff knows they need to check the printer.
 
-When applying the Observer pattern, we are in effect allowing the class to describe significant events that have occurred to it. We have an extensible mechanism whereby other code can subscribe to and execute their own logic in response to these events. The class and the Observers that handle the event are decoupled. The Observers know about the class, but the class does not know about the Observers. Furthermore, the number and behavior of event handlers can be varied at runtime by attaching (subscribing) different Observers to an object. 
+When applying the Observer pattern, we are in effect allowing the class to describe significant events that have occurred to it. We have an extensible mechanism whereby other code can subscribe to and execute their own logic in response to these events. The class and the Observers that handle the event are decoupled. The Observers know about the class, but the class does not know about the Observers. Furthermore, the number and behavior of event handlers can be varied at runtime by attaching (subscribing) different Observers to an object.
 
 Adding Observers to a class is a good way of making it closed for modification and open for extensibility. You only need to change the source code if you need to add new events.
 
-The Observer pattern is common in GUI frameworks. The Observable object might be something like a button. When a user clicks the button it coverts the mouse actions into events such as OnButtonDown and OnButtonUp. The button implements the Observer pattern. Observers (which might be called **Event Handlers**, **Event Listeners** or **Callbacks**) register themselves with the Button instance, and are notified of all the button events. This way the GUI framework can exist without any knowledge of how your program will react to button events. 
+The Observer pattern is common in GUI frameworks. The Observable object might be something like a button. When a user clicks the button it coverts the mouse actions into events such as OnButtonDown and OnButtonUp. The button implements the Observer pattern. Observers (which might be called **Event Handlers**, **Event Listeners** or **Callbacks**) register themselves with the Button instance, and are notified of all the button events. This way the GUI framework can exist without any knowledge of how your program will react to button events.
 
-> ⚠ The C# language for example has the Observer pattern built into the language using the `event` keyword, and .NET GUI frameworks use events extensively. 
+> ⚠ The C# language for example has the Observer pattern built into the language using the `event` keyword, and .NET GUI frameworks use events extensively.
 
 ## A general Observer Pattern
 
@@ -334,88 +334,98 @@ observable.update();
 
 ```mermaid
 classDiagram
-    
+
+    class Payload {
+    }
+
     class Observer {
         update(Payload payload)
     }
-    
+
     <<interface>> Observer
-    
-    
-    <<interface>> Observer
-    
+
+
+
     class ConcreteObserver {
         update(Payload payload)
     }
 
     ConcreteObserver ..|> Observer
-    
+
     class Observable {
         List~Observer~ observers
         attach(Observer observer)
         detach(Observer observer)
         update()
     }
-   
-    ConcreteObservable -- "0..*" Observer
+Observable ..> Observer : << use >>
+
+
 ```
 
 
-This style is called a **Push** Observer, because the Observable pushes data as a **payload** to Observer's update method 
+This style is called a **Push** Observer, because the Observable pushes data as a **payload** to Observer's update method
 
-An alternative is the **Pull** style. In the Pull style, the Observer's update method does not have a payload, instead the ConcreteObserver is created with a reference to the ConcreteObservable. When an event occurs, the Observer is simply notified (no payload in the update method), and the Observer pulls the data it needs from its reference to the Observable.
+An alternative is the **Pull** style. In the Pull style, the Observer's update method does not have a payload, instead the ConcreteObserver is created with a reference to an Observable.
+
+When the state of the Observable is update, the  Observer are simply notified (no payload in the update method), and the Observer pulls the data it needs from its reference to the Observable.
 
 ```Java
 interface Observer {
     void update();
 }
 
-interface Observable {
-    void attach(Observer observer);
-    void detach(Observer observer);
-    void update();
-}
-
 ```
-The ConcreteObserver class takes an instance of a ConcreteObserver so that it can access the public interface of the ConcreteObservable object.
+The ConcreteObserver class takes a reference to the instance of Observable being observed. When the Observable is updated, the Observer is notified and can pull any data it needs from the Observable.
 
 ```Java
 class ConcreteObserver implements Observer {
 
-    private final ConcreteObservable subject;
+    private final Observable subject;
 
-    ConcreteObserver(ConcreteObservable subject) {
+    ConcreteObserver(Observable subject) {
         this.subject = subject;
     }
 
     @Override
     public void update() {
-        //Do something with this.subject
+        //read state from this.subject
     }
 }
 
-class ConcreteObservable implements Observable {
+class Observable  {
     final List<Observer> observers = new ArrayList<>();
 
-    @Override
     public void attach(Observer observer) {
         observers.add(observer);
     }
 
-    @Override
     public void detach(Observer observer) {
         observers.remove(observer);
     }
 
-    public void update() {
+    public void changeState(){
+        // Something happens to hange the state of the observable
+        //Notify the observers
+        update();
+    }
+    void update() {
         for (Observer observer : observers) {
             observer.update();
         }
     }
 }
-
 ```
+Example usage.
 
+```java
+        Observable observable = new Observable();
+        Observer observer = new ConcreteObserver(observable);
+        observable.attach(observer);
+        observable.changeState();
+        observable.detach(observer);
+```
+The class diagram for the Pull style is:
 ```mermaid
 classDiagram
 
@@ -426,45 +436,27 @@ classDiagram
     <<interface>> Observer
 
     class Observable {
-        attach(Observer observer)
-        detach(Observer observer)
-        update()
-    }
-
-    <<interface>> Observer
-    <<interface>> Observable
-
-    class ConcreteObserver {
-        ConcreteObservable subject
-        update()
-    }
-
-    class ConcreteObservable {
         List~Observer~ observers
         attach(Observer observer)
         detach(Observer observer)
+    }
+
+    class ConcreteObserver {
+        Observable subject
         update()
     }
 
+
     ConcreteObserver ..|> Observer
-    ConcreteObservable ..|> Observable
-    ConcreteObservable --> "0..*" Observer
+    ConcreteObserver --> Observable
+    Observable ..> Observer : << use >>
 
-```
-The usage code is different, the ConcreteObservable has to exist before the Observer can be created.
-
-```Java
-ConcreteObservable observable = new ConcreteObservable();
-Observer observer = new ConcreteObserver(observable);
-observable.attach(observer);
-observable.update();
-observable.detach(observer);
 ```
 > ☑ Using the Push style you can control what is exposed to the Observer by designing the payload, otherwise you might need to make class internals public. Also, there is no circular reference set up between the Observer and the Observable, which requires you to remember to detach Observes once you have finished with them.
 
 ## Publish and subscribe
-The Observer pattern is an example of a **Publish-Subscribe** (often abbreviated to **PubSub**) architecture, which is a common architecture in multiple areas of computing.  
+The Observer pattern is an example of a **Publish-Subscribe** (often abbreviated to **PubSub**) architecture, which is a common architecture in multiple areas of computing.
 
-The **Publisher** publishes a range of different events. `0..*` **Subscribers**  subscribe to events of interest are notified by the publisher when the event occurs. From the discussion above the Observable is the publisher and Observers are the subscribers.  
+The **Publisher** publishes a range of different events. `0..*` **Subscribers**  subscribe to events of interest are notified by the publisher when the event occurs. From the discussion above the Observable is the publisher and Observers are the subscribers.
 
 The benefits of the Pub-Sub style is that the publisher and subscribers are decoupled. Components can publish messages without knowing how many consumers or what kinds of consumers are listening to the events.

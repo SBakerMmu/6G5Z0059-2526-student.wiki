@@ -177,7 +177,7 @@ classDiagram
     action() void
   }
 
-  Invoker --> Command
+  Invoker ..> Command : << use >>
   ConcreteCommand ..|> Command
   ConcreteCommand --> Receiver
 
@@ -377,5 +377,5 @@ classDiagram
 
   Component <|.. Leaf
   Component <|.. Composite
-  Composite o-- Component
+  Composite ..> Component : << use >>
 ```
