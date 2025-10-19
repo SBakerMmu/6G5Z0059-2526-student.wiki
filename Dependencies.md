@@ -478,7 +478,7 @@ In its general form an **Adapter** adapts an **Adaptee** to a **Target** interfa
 classDiagram
 
     class Target {
-        operation()
+        operation1()
     }
 
     <<interface>> Target
@@ -487,20 +487,20 @@ classDiagram
         operation2()
     }
 
-    class Adaptor {
+    class Adapter {
         Adaptee adaptee
         operation()
     }
 
     Adapter ..|> Target
-    Adapter .. Adaptee
+    Adapter -- Adaptee
 ```
 
-Start with the Target interface - in this example the interface has a single method `void operation()`;
+Start with the Target interface - in this example the interface has a single method `void operation1()`;
 
 ```Java
 interface Target {
-    void operation();
+    void operation1();
 }
 ```
 
@@ -514,7 +514,7 @@ class Adaptee {
 }
 ```
 
-Create an adaptor that aggregates the adaptee, as we saw with the Decorator. The adaptor will always forward on the call to the adaptee, but do whatever is necessary to convert the requested operation into an  operation that is legal for the adaptee.
+Create an adaptor that wraps the adaptee, as we saw with the Decorator. The adaptor will always forward on the call to the adaptee, but do whatever is necessary to convert the requested operation into an  operation that is legal for the adaptee.
 
 ```Java
 class Adapter implements Target {
@@ -526,8 +526,8 @@ class Adapter implements Target {
     }
 
     @Override
-    public void operation() {
-        //do whatever is necessary to convert the operation() call to a call to operation2() on the adaptee interface
+    public void operation1() {
+        //do whatever is necessary to convert the operation1() call to a call to operation2() on the adaptee interface
         adaptee.operation2();
     }
 }
@@ -539,10 +539,9 @@ The client calls the adapter, which in turn calls the relevant method(s) on the 
 Adaptee adaptee = new Adaptee();
 Target target = new Adapter(adaptee);
 //ends up calling operation2() on the adaptee
-target.operation();
+target.operation1();
  ```
-The adapter aggregates the adaptee and implements whatever logic is necessary to convert between the required operations on the target and the available operations of the adaptee.
-
+The adapter has an aggregates the adaptee and implements whatever logic is necessary to convert between the required operations on the target and the available operations of the adaptee.
 
 ## Other kinds of dependencies in software design
 

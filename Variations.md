@@ -9,15 +9,15 @@ handle variations in structure *and* behavior.
 For example, we want to give our Product an identity. We introduced the concept of a GTIN13 Value Object that held a
 globally unique 13-digit Identity that would be understood by any organisation in the supply chain that subscribed to
 the GS1 system. However, if I want to sell via the Amazon website, Amazon uses its own unique 10 alphanumeric character
-product identifier called an Amazon Standard Identification Number (ASINs).
+product identifier called an Amazon Standard Identification Number (ASIN).
 
-> ⚠ Apparently ASINs exist because Amazon originally had only a 10-character `Id` field in the database which was good
+> ⚠ Apparently ASIN exists because Amazon originally had only a 10-character `Id` field in the database which was good
 > enough for books (Amazon was originally just a bookseller) and when they expanded into other product types they didn't
 > want to change the database structure.
 > See [https://inventlikeanowner.com/blog/the-story-behind-asins-amazon-standard-identification-numbers/](https://inventlikeanowner.com/blog/the-story-behind-asins-amazon-standard-identification-numbers/).
 
 An ASIN is a base 36 number (0-9 and a-z case-insensitive), and this ASIN class is another example of the immutable
-Value Object pattern. Unlike GTINs there is no check digit.
+Value Object pattern. Unlike GTINs, there is no check digit.
 
 ``` Java
 
@@ -206,7 +206,7 @@ class AmazonProduct extends Product {
     }
 
 
-    //Amazon specific print implementation requres ASIN and Price to be printed on the same line and no barcode is printer
+    //Amazon specific print implementation requires ASIN and Price to be printed on the same line and no barcode is printed
     @Override
     public void print() {
         ProductPrinter printer = getPrinter();
@@ -389,9 +389,7 @@ Client code can be given any combination of Abstraction and Implementor
 
 Implementor implementation = new ConcreteImplementorA();
 Abstraction abstraction = new RefinedAbstraction1(implementation);
-abstraction.
-
-operation();
+abstraction.operation();
 
 ```
 
@@ -473,6 +471,21 @@ BagLabelPrinter bagLabelPrinter = new BagLabelPrinter();
 Product product  = new AmazonProduct(ASIN.parse("B09P4L33SW"), price);
 product.accept(bagLabelPrinter);
 ```
+
+## Discussion
+Using the Bridge pattern, the concrete subclasses of the abstract `Product` class (the abstraction) contain the logic for printing themselves using the  `ProductPrinter` interface (the implementation) to handle the differences in printing requirements between Amazon and Retail products. We can add another subclass of Product (for example WholesaleProduct) and we can add another concrete ProductPrinter implementation (for example a ShelfLabelPrinter) independently.
+
+However, there are two caveats with the Bridge pattern.
+
+1. Product classes take on the responsibility for printing themselves, which may or may not be desirable depending on the other responsibilities of the Product class.
+2. If we add another concrete Product whose printing requirements differ from existing Products (say it needs to print a graphic or icon), we have to add methods to ProductPrinter interface and implement them in all existing concrete ProductPrinter classes.
+
+The caveat of the Visitor pattern is that we add a new concrete Product class (say WholesaleProduct), we have to add a new `visit(WholesaleProduct product)` method to the ProductVisitor interface and implement it in all existing concrete ProductVisitor classes. But the Visitor pattern has benefits:
+
+1. The Visitor pattern takes the responsibility for printing out of the concrete Product classes and into the concrete ProductVisitor classes. The Product classes just accept a visitor and call the appropriate visit method.
+2. If an existing Product needed to print graphics on its label, we could just add that logic to the existing ProductVisitor classes without changing the Product classes.
+
+Visitors are good for adding new operations to a class, providing the operation can be achieved with the available API of the Product classes we can add new Visitors (for example an HTMLVisitor that produces HTML).
 
 ## Example Code
 
