@@ -669,11 +669,11 @@ The second sentence is a way of saying that the abstraction we make (in Java the
 
 >⚠ You may also see the principle being explained in terms of **Policy** and **Mechanism**, or **Policy** and **Detail**. **Policy** is the same as **Abstraction** - a Policy class embodies the high-level business rules and goals. **Mechanism** or **Detail** means the lower level concrete implementation details.
 
-## The Adaptor Pattern
+## The Adapter Pattern
 
 If our higher level modules define Java interfaces, and we want to provide implementations using lower level detail classes such as libraries (including the Java standard library) or other code not under our control, it is highly likely that the API of the lower level detail classes you want to use will not be an exact match for the `interface` defined by the higher level module.
 
-We can solve this problem using a common design pattern called the **Adaptor Pattern**. The adaptor pattern solves the problem when you want to use an existing class, but its API does not match the API you need (Gamma *et al.* 1994 p139).
+We can solve this problem using a common design pattern called the **Adapter Pattern**. The adapter pattern solves the problem when you want to use an existing class, but its API does not match the API you need (Gamma *et al.* 1994 p139).
 
 Let us for example say that we have a library that contains a class that provides highly accurate real time clock information from some atomic clock source on the internet, but returns the current time as the number of milliseconds since the Unix epoch (Unix represents time as number using 0 to mean January 1, 1970, 00:00:00 UTC).
 
@@ -695,14 +695,14 @@ interface YearMonthProvider {
 }
 ```
 
-We write an **Adaptor** class that converts from the API of the AtomicTimeSource to the API expected by our credit card validation.
+We write an **Adapter** class that converts from the API of the AtomicTimeSource to the API expected by our credit card validation.
 
 ```Java
-class AtomicTimeSourceAdaptor implements YearMonthProvider {
+class AtomicTimeSourceAdapter implements YearMonthProvider {
 
     private final AtomicTimeSource source;
 
-    public AtomicTimeSourceAdaptor(AtomicTimeSource source) {
+    public AtomicTimeSourceAdapter(AtomicTimeSource source) {
         this.source = source;
     }
 
@@ -723,7 +723,7 @@ class AtomicTimeSourceAdaptor implements YearMonthProvider {
 }
 ```
 
-In its general form an **Adaptor** adapts an **Adaptee** to a **Target** interface.
+In its general form an **Adapter** adapts an **Adaptee** to a **Target** interface.
 
 ```mermaid
 classDiagram
@@ -738,13 +738,13 @@ classDiagram
         operation2()
     }
 
-    class Adaptor {
+    class Adapter {
         Adaptee adaptee
         operation()
     }
 
-    Adaptor ..|> Target
-    Adaptor .. Adaptee
+    Adapter ..|> Target
+    Adapter .. Adaptee
 ```
 
 Start with the Target interface - in this example the interface has a single method `void operation()`;
@@ -765,7 +765,7 @@ class Adaptee {
 }
 ```
 
-Create an adaptor that aggregates the adaptee, as we saw with the Decorator. The adaptor will always forward on the call to the adaptee, but do whatever is necessary to convert the requested operation into an  operation that is legal for the adaptee.
+Create an adapter that aggregates the adaptee, as we saw with the Decorator. The adapter will always forward on the call to the adaptee, but do whatever is necessary to convert the requested operation into an  operation that is legal for the adaptee.
 
 ```Java
 class Adapter implements Target {

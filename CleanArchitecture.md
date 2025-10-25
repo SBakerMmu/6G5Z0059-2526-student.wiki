@@ -472,12 +472,12 @@ The driving adapter will map the use case response object to whatever data it ne
 
 | Responsibility                                      | Implemented By          |
 |-----------------------------------------------------|-------------------------|
-| Mapping data from Driving Actor to Use Case request | Driving Adaptor         |
+| Mapping data from Driving Actor to Use Case request | Driving Adapter         |
 | Mapping Use Case request object to Domain Model     | Use Case implementation |
 | Mapping Domain Model to Required interface          | Use Case implementation |
-| Mapping Required interface to Driven Actor          | Driven Adaptor          |
+| Mapping Required interface to Driven Actor          | Driven Adapter          |
 | Mapping Domain Model to Use Case response object    | Use Case implementation |
-| Mapping Use Case response object for Driving Actor  | Driving Adaptor         |
+| Mapping Use Case response object for Driving Actor  | Driving Adapter         |
 
 This is potentially a lot of mapping code, and so we might allow some shortcuts by allowing both the Driving Adapter and the Driven Adapter to depend on classes the Domain Model, so that they can use the domain model directly rather than having to map to and from objects defined by the Use Case.
 

@@ -17,7 +17,7 @@
 - [Managing states](States)
 - [Dependencies](Dependencies)
 - [Dependency Injection](DependencyInjection)
-- [Ports and Adaptors (Hexagonal Architecture)](PortsAndAdapters)
+- [Ports and Adapters (Hexagonal Architecture)](PortsAndAdapters)
 - [Clean Architecture](CleanArchitecture)
 - [Documenting software design](Documentation)
 - [Design thinking and problem-solving with OODA loops](OODALoops)

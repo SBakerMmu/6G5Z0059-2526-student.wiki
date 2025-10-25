@@ -448,14 +448,14 @@ interface YearMonthProvider {
 }
 ```
 
-We write an **Adaptor** class that converts from the API of the AtomicTimeSource to the API expected by our credit card validation.
+We write an **Adapter** class that converts from the API of the AtomicTimeSource to the API expected by our credit card validation.
 
 ```Java
-class AtomicTimeSourceAdaptor implements YearMonthProvider {
+class AtomicTimeSourceAdapter implements YearMonthProvider {
 
     private final long  timeInMs;
 
-    public AtomicTimeSourceAdaptor(AtomicTimeSource source) {
+    public AtomicTimeSourceAdapter(AtomicTimeSource source) {
         this.timeInMs = source.getTimeInMs();
     }
 
@@ -514,7 +514,7 @@ class Adaptee {
 }
 ```
 
-Create an adaptor that wraps the adaptee, as we saw with the Decorator. The adaptor will always forward on the call to the adaptee, but do whatever is necessary to convert the requested operation into an  operation that is legal for the adaptee.
+Create an adapter that wraps the adaptee, as we saw with the Decorator. The adapter will always forward on the call to the adaptee, but do whatever is necessary to convert the requested operation into an  operation that is legal for the adaptee.
 
 ```Java
 class Adapter implements Target {

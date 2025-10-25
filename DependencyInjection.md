@@ -16,7 +16,7 @@ classDiagram
         +takePayment()
     }
 
-    Basket ..> RealCreditCardService : << use >>
+    Basket -- RealCreditCardService :
 
 ```
 
@@ -100,15 +100,24 @@ class Basket {
     }
 }
 ```
-Next we need to configure the Spring DI Container to create instances of these classes. We do this by creating a configuration class that is annotated with `@Configuration` and contains methods annotated with `@Bean` that return the instances we want to inject.
-The `@Bean` annotation tells Spring that the method will return an instance of a class that should be managed by the Spring container.
+
+We are using a command line application to demonstrate the use of the Spring DI Container.
 
 ```Java
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Scope;
 
-@Configuration
-class AppConfig {
+public class DiExampleApplication {
+
+    public static void main(String[] args) {
+
+        try (ConfigurableApplicationContext ctx = new AnnotationConfigApplicationContext(DiExampleApplication.class)) {
+            Basket basket = ctx.getBean(Basket.class);
+            basket.chargeCreditCard("1234-5678-9012-3456", 2028, 6);
+        }
+    }
 
     @Bean
     @Scope("singleton")
@@ -119,63 +128,20 @@ class AppConfig {
     @Bean
     @Scope("prototype")
     Basket basket(AbstractCreditCardService creditCardService) {
+
         return new Basket(creditCardService);
     }
-
 }
 ```
 
-We are using a command line application to demonstrate the use of the Spring DI Container. The main(String[] args) method launches the Spring Boot application.
-
-```Java
-@SpringBootApplication
-public class DiExampleApplication {
-
-    public static void main(String[] args) {
-        SpringApplication.run(DiExampleApplication.class, args);
-    }
-
-}
-```
-
-The Spring Boot application scans for components (any class annotated with `@Component`) and configuration classes (any class annotated with `@Configuration`)in the same package and sub-packages of the class with the main() method.
-
-Classes annotated with `@Component` and `implementing org.springframework.boot.CommandLineRunner` will be automatically run by the Spring Boot application SprintBoot will pass any dependencies required into the class constructor.
-
-If we have more than one class implementing CommandLineRunner we can also implement the Ordered interface to control the order in which they are run.
-
-```Java
-import org.springframework.core.Ordered;
-import org.springframework.stereotype.Component;
-
-@Component
-class Runner  implements org.springframework.boot.CommandLineRunner, Ordered {
-    private final Basket basket;
-
-    Runner(Basket basket) {
-        this.basket = basket;
-    }
-
-    @Override
-    public void run(String... args) {
-        basket.chargeCreditCard("1234-5678-9012-3456", 2028, 6);
-    }
-
-    @Override
-    public int getOrder() {
-        return Ordered.HIGHEST_PRECEDENCE;
-    }
-}
-
-```
-
-1. The static `main` method is the normal entry point for a Java application. It uses `SpringApplication.run()` to start a Spring application.
-2. The Spring application looks for any classes annotated with `@Configuration` and uses them to configure the Spring DI Container (part of any Spring application).
-3. The Spring application creates an instance of the `Runner` class.
-4. The `Runner` instance is created with an instance of the `Basket` class injected using **Constructor Injection** by the Spring DI Container.
-5. Before the container could do that it had to create an instance of the `Basket` class, using the @Bean method returning a Basket instance.
-6. The container found that the `Basket` creation method required an `AbstractCreditCardService` as a parameter, so it looked for a bean of that type first, which resulted call the @Bean method that resolved (returned an instance of) the `AbstractCreditCardService` interface. The resolved interface was given to the constructor of the `Basket` class.
-7. The Spring application finally calls the `public void run(String... args)` method. It does this because the class implements the Spring-defined interface `org.springframework.boot.CommandLineRunner` which is a mechanism for running code after the Spring application has started and all beans have been created.
+1. The static `main` method is the normal entry point for a Java application.
+2. We create an instance of the Spring DI Container - the `AnnotationConfigApplicationContext` class using the try-with-resources pattern to ensure that the container closes gracefully.
+3. Next we need to configure the Spring DI Container to tell it how create instances of classes. We do this by writing methods annotated with `@Bean` that create and return the instances we want. The `@Bean` annotation tells Spring that the method will return an instance of a class that should be managed by the Spring container. In this example we have two `@Bean` methods - one that creates and returns an instance of the `AbstractCreditCardService` interface (the concrete implementation of the abstract interface being `ConcreteCreditCardService`), and another that creates and returns an instance of the `Basket` class.
+4. When it is created, the AnnotationConfigApplicationContext scans for `@Bean` methods and uses them to configure the DI Container. We have told it which class(es) to scan in by passing the `DiExampleApplication.class` to the constructor of the `AnnotationConfigApplicationContext`.
+5. We ask the container to create an instance of the `Basket` class for us using `getBean()`.
+6. The container uses its internal registry to find a @Bean method returning a Basket instance.
+7. The container found that the `Basket` creation method required an `AbstractCreditCardService` as a parameter, so it looked for a bean of that type first, which resulted call the @Bean method that resolved (returned an instance of) the `AbstractCreditCardService` interface. The resolved interface was given to the constructor of the `Basket` class.
+8. The container returned the fully constructed `Basket` instance to us.
 
 > ☑ See the DIExample project in the Student code examples to see the full application.
 
@@ -207,7 +173,11 @@ You  annotate beans or configuration classes with `@Profile("production")` to in
 
 ## About Spring Boot
 
-The example we have used is a simple command line application that uses the Spring Boot framework.
+The example we have used is a simple command line application that creates and uses the Sprint DI container directly.
+
+The ApplicationContext is the runtime DI container: it holds bean definitions and instances, manages lifecycle and has a getBean(...) method for requesting instances.
+
+It is not the same as a full Spring Boot application, which is a framework for building enterprise-type applications. A `SpringApplication` will start web servers and run background tasks *as well as* managing the DI Container (an instance of an ApplicationContext).
 
 The main use for Spring Boot is to create web applications (either serving web pages or providing REST APIs) and includes an embedded web server (such as Tomcat or Jetty) so you can run the application as a standalone Java application without needing to deploy it to a separate web server, however it can also be used for command line applications as we have done here.
 

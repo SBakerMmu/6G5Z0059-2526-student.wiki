@@ -113,7 +113,7 @@ The mixing of application code and technology code means that if we want to chan
 
 ### Step 1: Define the interface *provided* by the application code
 
-> ⚠ See the complete *ShippingCostPortsAdaptors* example code from the Student GitHub repository.
+> ⚠ See the complete *ShippingCostPortsAdapters* example code from the Student GitHub repository.
 
 The first step is to define the interface that the application code provides to the outside world. This interface defines the services that the application offers. In this case the interface is very simple, it just takes a country and a weight and returns the shipping charge.
 
