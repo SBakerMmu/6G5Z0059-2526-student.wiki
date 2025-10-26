@@ -1,4 +1,4 @@
-﻿# Ports and Adapters
+﻿# Ports and Adapters (Hexagonal Architecture)
 
 ## The mixing of application code and technology code
 We can now look at dependencies from an architectural standpoint. Architectural means looking at a higher level of than the individual class or a small group of classes, but instead think about whole sets of classes that work together to achieve a higher level of functionality.
@@ -623,6 +623,12 @@ flowchart TD
 
 ```
 
+## Relationship to Hexagonal Architecture
+
+Originally, the Ports and Adapters architecture was called the **Hexagonal Architecture** and you may find references to Hexagonal Architecture in the literature.
+
+Many drawings use a Hexagon to represent the architecture, with the application code being inside in hexagon, the left hand side faces of the hexagon representing the driving ports and the right hand side faces of the hexagon representing the driven ports. It should not be taken that this means that there must be 3 driving ports and 3 driven ports the actual number depends on the complexity of the application (as we have discussed) - Cockburn says he chose a hexagon because he wanted something with multiple faces, and it was easier to draw than a pentagon.
+
 ## Relationship to Dependency Inversion Principle
 
 The Ports and Adapters architecture is a practical application of the Dependency Inversion Principle (DIP) we met earlier.
@@ -684,7 +690,7 @@ Both the driving and driven adapters (the outside) depend on the application cod
 
 A very simple package and folder structure in Java might look like this if we put all the driving and driven adapters in a package called `infrastructure` and put the provided and required interfaces and the application code in a package called `applicationcode`.
 
-```Text
+```C-like
 applicationcode
 infrastructure
 SoftwareProduct (class)
@@ -699,7 +705,7 @@ This folder and package structure clearly separates the 'inside' application cod
 
 A slightly more complex structure might separate the driving and driven adapters into separate packages.
 
-```Text
+```C-like
 applicationcode
 infrastructure
   driving
@@ -708,7 +714,7 @@ SoftwareProduct (class)
 ```
 
 Cockburn and Paz (2025 p. 76) suggests different folder structures depending on if the ports are declared with the application or (so that adapters only have to depend on the ports) declared separately.
-```Text
+```C-like
 applicationcode
 -- drivenports
 -- drivingports
@@ -718,7 +724,7 @@ drivingadapters
 ```
 An alternative structure with separated port declarations
 
-```Text
+```C-like
 applicationcode
 ports
 -- drivenports
@@ -728,7 +734,7 @@ drivingAdapters
 ```
 
 Alternative names for Driving and Driven Ports and Adapters would be Inbound/Outbound
-```Text
+```C-like
 applicationcode
 ports
 -- inboundports
@@ -737,6 +743,10 @@ inboundadapters
 outboundadapters
 ```
 There is no  right answer to the project structure - it will all depend on the complexity of the application and the complexity of the infrastructure surrounding it, but the important thing is that the structure clearly separates the application code from the infrastructure code.
+
+
+
+
 ## Persistence Ports and Persistence Adapters -The Repository Pattern
 
 One of the most common requirements for an application is to **persist** (save to permanent storage that survives without power) and **query** (fetch from permanent storage) data using technologies such as relational (SQL) databases or files stored on a filesystems.
@@ -757,16 +767,18 @@ public class ShippingCost {
         this.costPerKg = costPerKg;
     }
 
+    public Region getRegion() {
+        return region;
+    }
     public double getMinCharge() {
         return minCharge;
     }
+
     public double getCostPerKg() {
         return costPerKg;
     }
-    public Country getCountry() { return country;  }
 
-
-    public void create()
+    public void save()
     {
         //implementation for creating a shipping cost record
     }
@@ -781,7 +793,7 @@ public class ShippingCost {
         //implementation for deleting a shipping cost record
     }
 
-    public static ShippingCost fetch(Country country) {
+    public static ShippingCost fetch(Region region) {
         //implementation for fetching a shipping cost record
     }
 
@@ -793,29 +805,26 @@ Instead, we can define a driven **persistence port**  as a required Java `interf
 
 The interface might look like this:
 
-```java
+```Java
 public interface Required {
-    ShippingCost getShippingCostForCountry(String countrycode);
     void addShippingCost(ShippingCost shippingCost);
     void updateShippingCost(ShippingCost shippingCost);
-    void deleteShippingCost(Country country);
+    void deleteShippingCost(Region region);
+    List<ShippingCost> getAllShippingCosts();
 }
 ```
 It is now up to the adapter to implement this interface using the technology of choice, such as a relational database or a file system.
 
-The requirement to persist and query data is so common that this interface pattern is commonly called the **Repository Pattern**. Initially described in Fowler (2002 p. 322) the original description was of a class that mediates between the application code and a data store, the API of the class mimicking an in-memory object collection such as a Java `Map`. The repository class used a **strategy** internally to switch between different data stores.
+The requirement to persist and query data is so common that this interface pattern is commonly called the **Repository Pattern**. Initially described in Fowler (2002 p. 322) the original description was of a class that mediates between the application code and a data store, the API of the class mimicking an in-memory object collection such as a Java `Map`.
 
 You might see the repository pattern used in codebases that do not follow the strict Ports and Adapters architecture as it has become a common pattern for separating out application code from persistence code.
 
 Arguably 'repository' has become an overloaded word being used for any data persistence mechanism, but for our purpose a repository is a contract that attempts to make the actual storage look like an in-memory collection of objects.
 
-The Ports and Adapters architecture has no restrictions on the contract defined by the driven persistence port other than the contract is designed for the convenience of the application and expresses the services required by the application code, and it is probable that your contract is most conveniently expressed as a repository-style interface.
+The Ports and Adapters architecture has no restrictions on the contract defined by the driven persistence port other than the contract is designed wholly for the convenience of the application and expresses the services required by the application code, and it is probable that your contract is most conveniently expressed as a repository-style interface.
+
+> ⚠ Your required interface should not expose any implementation details of the persistence mechanism, such as SQL queries or file formats. The interface should be designed purely for the convenience of the application code.
 
 If you look at the `Required` interface above, it handles both reading (query) operations and writing (add, update, delete) operations. Reading and writing are not really similar operations, so you could also split the interface into two separate interfaces, one for reading and one for writing. In real applications, querying (especially ad-hoc queries) can get very complex and so it is common to have a separate driven port for reading data, which might be called a **Query Service**.
 
-## Relationship to Hexagonal Architecture
-
-Originally, the Ports and Adapters architecture was called the **Hexagonal Architecture** and you may find references to Hexagonal Architecture in the literature.
-
-Many drawings use a Hexagon to represent the architecture, with the application code being inside in hexagon, the left hand side faces of the hexagon representing the driving ports and the right hand side faces of the hexagon representing the driven ports. It should not be taken that this means that there must be 3 driving ports and 3 driven ports the actual number depends on the complexity of the application (as we have discussed) - Cockburn says he chose a hexagon because he wanted something with multiple faces, and it was easier to draw than a pentagon.
 
