@@ -42,6 +42,15 @@ In fact the provided and required interfaces for Use Case classes often use thei
 
 This makes every use case class independent of other use case class, and avoids the coupling that would occur if we used the same input or output types across multiple use cases. If we are using Java, custom input and output types are often implemented as immutable `record` classes. These custom types being passed in and out of the use case class are often referred to as **Parameter Objects**  or **Data Transfer Objects (DTOs)**.
 
+## The relationship between Domain Model and Use Cases
+
+The split between Domain Model and Use Cases has several benefits:
+- The Domain Model contains the enterprise wide objects and business rules and are stable for **any** application of the domain model.
+- The Use Cases contain objects and business rules that are **specific** to an application and orchestrate the flow of data between the provided interfaces, the required interfaces and from the domain model.
+- The Domain Model changes rarely (or at least less frequently) because they represent the core business rules of the enterprise.
+- The Use Cases change more frequently because they represent the specific behaviour required by a particular application.
+- We are separating the stable core business rules from the more volatile application specific behaviour.
+
 ## Interface Adapters, Frameworks and Drivers
 
 As with Ports and Adapters, what Clean ArchitectureMartin (2018 Ch 22) calls **Interface Adapters** are the adapters that convert between the requirements of the Use Case component and the requirements of the frameworks and drivers. Frameworks are typically UI frameworks (include Web frameworks), drivers are typically database drivers such as JDBC or JPA, or other drivers for other technologies such as messaging systems.
@@ -222,22 +231,6 @@ classDiagram
 
 Both the driving and driven adapters (the outside) depend on the use case, and the use case depends on the domain model. Neither use case nor domain model depend on either the driving or driven adapters. All dependencies are point inwards, from the outside to the inside.
 
-## Benefits of a Clean Architecture implementation
-
-The Clean Architecture implementation of our example is more complex than the Ports and Adapters implementation because it splits the application code into a Domain Model and Use Cases. However, it has several benefits:
-
-- Domain Model is independent of any particular use case, so it can be reused across multiple use cases.
-- Use Cases encapsulate the behaviour required for a specific use case, making it easier to understand
-- Each Use Case has its own input and output types, which avoids coupling between use cases and makes it easier to change one use case without affecting others.
-
-Each use case implementation
-
-- takes an input as a set of parameters (often implemented as a custom immutable type specific to the use case)
-- validates input (e.g. checks for null or empty values, checks for valid values)
-- validate business rules using the domain model
-- works with the domain model, updating domain model state and save the updated model (if required)
-- return an output (again often implemented as a custom immutable type specific to the use case)
-
 ## Request and Response Objects
 
 If we have created a Use Case class for each action that a driving actor can take, then we can standardise on UseCase classes having a single method that takes a Request object and returns a Response object. These are like Value Objects in that they are immutable and contain only data, but they are different to Value Objects because they specific to the Use Case and are not shared across different Use Cases. They do not implement the `equals` and `hashCode` methods because as they are not used in collections or compared for equality.
@@ -365,6 +358,22 @@ The validation code inside the Use Case implementation assumes the input is OK a
 Like request objects, response objects are immutable and contain only data specific to the Use Case. Like request objects they do not need to implement the `equals` and `hashCode` methods because they are not used in collections or compared for equality, although implementing `toString` can be useful for debugging.
 > ☑ It is not recommended to share responses classes across different Use Case implementations. Again this would create coupling between Use Cases but response classes will would potentially end up with optional fields which are set by some use cases and not by others, which leaks implementation details from one use case to another. The fact that a response class is specific to a use case means that it does not need data validation because we guarantee the use case will construct a valid response object.
 
+## Benefits of a Clean Architecture implementation
+
+The Clean Architecture implementation of our example is more complex than the Ports and Adapters implementation because it splits the application code into a Domain Model and Use Cases. However, it has several benefits:
+
+- Domain Model is independent of any particular use case, so it can be reused across multiple use cases. The domain model implements the core business rules and entities of the enterprise, the use case implements the specific behaviour required by a particular application.
+- The use of individual Use Cases in the architecture to encapsulate the behaviour required for a specific use case of the application, makes a large application easier to understand and change.
+- Each Use Case should have its own input and output types, which avoids coupling between use cases and makes it easier to change one use case without affecting others.
+
+Each use case implementation
+
+- takes an input as a set of parameters (often implemented as a custom immutable type specific to the use case when using the Request and Response pattern)
+- validates input (e.g. checks for null or empty values, checks for valid values, done in the Request object if using the Request and Response pattern)
+- validate business rules using the domain model
+- works with the domain model, updating domain model state and save the updated model (if required)
+- return an output (again often implemented as a custom immutable type specific to the use case when using the Request and Response pattern)
+
 ## Applying Decorators and Chains of Responsibility
 
 In this architecture each Use Case implementation has Driving and Driven ports implements in Java as Provided and Required interfaces. We simply can use the Decorator pattern to add additional behaviour to the Use Case implementation, such as logging or collecting statistics.
@@ -483,7 +492,7 @@ This is potentially a lot of mapping code, and so we might allow some shortcuts 
 
 ```mermaid
 classDiagram
-    direction TD
+    direction LR
     class DrivingAdapter{
     }
 
@@ -509,7 +518,7 @@ A practical compromise might be to allow the driven adapters to depend on the do
 
 ```mermaid
 classDiagram
-    direction TD
+    direction LR
     class DrivingAdapter{
     }
 

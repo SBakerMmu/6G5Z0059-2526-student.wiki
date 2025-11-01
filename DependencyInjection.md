@@ -16,8 +16,7 @@ classDiagram
         +takePayment()
     }
 
-    Basket -- RealCreditCardService :
-
+    Basket -- RealCreditCardService
 ```
 
 With the Dependency Inversion Principle, the higher level Basket class depends on an abstraction (a Java `interface`) that _it_ defines, and the RealCreditCardService class realizes (`implements` in Java) that interface. The RealCreditCardService concrete class depends on the higher level abstraction (the `AbstractCreditCardService`) defined by the Basket class.
