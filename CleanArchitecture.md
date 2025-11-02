@@ -358,6 +358,38 @@ The validation code inside the Use Case implementation assumes the input is OK a
 Like request objects, response objects are immutable and contain only data specific to the Use Case. Like request objects they do not need to implement the `equals` and `hashCode` methods because they are not used in collections or compared for equality, although implementing `toString` can be useful for debugging.
 > ☑ It is not recommended to share responses classes across different Use Case implementations. Again this would create coupling between Use Cases but response classes will would potentially end up with optional fields which are set by some use cases and not by others, which leaks implementation details from one use case to another. The fact that a response class is specific to a use case means that it does not need data validation because we guarantee the use case will construct a valid response object.
 
+## Data Transfer Objects (DTOs) and Java Records
+
+The request and response object are examples of the Data Transfer Object pattern (Fowler, 2002 p 401).
+
+- A DTO has a collection of immutable fields (c.f. Value Object) but without value semantics or behaviour.
+- DTO fields can be primitives or Value Objects.
+- DTOs replace long sequences of method parameters
+- DTOs allow return of more than one value
+- DTOs model data in a way that is meaningful to the design problem, keeping related fields together with a clear name.
+- The DTO pattern as originally described was a way of avoiding multiple calls between processes or across networks, but here we are using DTOs whenever we cross a port.
+
+DTOs are ideal for moving data between the packages.
+
+- DTOs defined by the domain model as part of its public interface for consumption by use cases
+- DTOs defined by a use case as part of its public interface for consumption by adapters
+
+### Java Record types as DTOs
+DTO style classes are common enough that Java has a special class type called a `record` to make them easier to implement. Introduced in Java 16, a record class is a special class that acts as “transparent carriers for immutable data”.
+
+```Java
+public record CalculateShippingRequest(String countryCode, double weight) {
+}
+```
+From this declaration, the Java compiler automatically creates an implicitly final class with
+
+- `private final` fields for each component of the record
+- a public constructor that sets fields
+- accessor methods to get fields
+- default implementations of `equals()`, `hashCode()`, and `toString()`
+
+You can validate values at the time you create a record by defining a **compact constructor** which is form of constructor declaration only available in a record declaration. After the last statement in compact constructor, all component fields of the record class are implicitly initialized to the values of the corresponding formal parameters.
+
 ## Benefits of a Clean Architecture implementation
 
 The Clean Architecture implementation of our example is more complex than the Ports and Adapters implementation because it splits the application code into a Domain Model and Use Cases. However, it has several benefits:
