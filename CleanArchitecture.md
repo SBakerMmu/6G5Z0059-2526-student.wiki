@@ -1,6 +1,6 @@
 ﻿# Clean Architecture
 
-**Clean Architecture** is another software architecture pattern has things in common with the Ports and Adapters architecture discussed previously (and some other architectural ideas) and was an attempt to bring together multiple ideas into a single actionable idea (Martin, 2018 p202).
+**Clean Architecture** is an attempt to bring together multiple architectural ideas (including Ports and Adapters)  into a single actionable idea (Martin, 2018 p202).
 
 The discussion of the Ports and Adapters architecture only has inside (the application code) and outside (the technology) and doesn’t specify how the inside is structured. It does however specify that the inside application code defines ports (implemented as `interfaces` in Java) that define the boundaries of the application code and everything else (the outside) drives or is driven by the application code. We are going to take this further and discuss how to structure the application code.
 
