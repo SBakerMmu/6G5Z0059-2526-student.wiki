@@ -1,8 +1,8 @@
 ﻿# Clean Architecture
 
-**Clean Architecture** is an attempt to bring together multiple architectural ideas (including Ports and Adapters)  into a single actionable idea (Martin, 2018 p202).
+**Clean Architecture** is an attempt to bring together multiple architectural ideas (including Ports and Adapters)  into a single actionable idea (Martin, 2018 p. 202).
 
-The discussion of the Ports and Adapters architecture only has inside (the application code) and outside (the technology) and doesn’t specify how the inside is structured. It does however specify that the inside application code defines ports (implemented as `interfaces` in Java) that define the boundaries of the application code and everything else (the outside) drives or is driven by the application code. We are going to take this further and discuss how to structure the application code.
+The discussion of the Ports and Adapters architecture only has an 'inside' (the application code) and an 'outside' (the technology) and doesn’t specify how the inside is structured. It does however specify that the inside application code defines ports (implemented as `interfaces` in Java) that define the boundaries of the application code and everything else (the outside) drives or is driven by the application code. We are going to take this further and discuss how to structure the application code.
 
 Unfortunately, some of the terminology used in descriptions of Clean Architecture is different to that used in Ports and Adapters, so we are going to describe Clean Architecture (CA) using the basic terminology of Ports and Adapters and adding in some other terminology from descriptions of Clean Architecture.
 
@@ -10,7 +10,7 @@ Clean architecture introduces the idea of splitting what we called the applicati
 
 ## Implementing the Domain Model
 
-We will define the Domain Model as being the Entities, Value Objects and Domain Services that model the business domain. We will use a slightly more complex example to illustrate this, that of a Basket in an online e-commerce shopping application.
+We will define a **Domain Model** as being the Entities, Value Objects and Domain Services that model the business domain. We will use a slightly more complex example to illustrate this, that of a Basket in an online e-commerce shopping application.
 
 Entities are objects that have an identity and a lifecycle. The Basket is example of an entity because it has an identity (usually the BasketId) and a lifecycle (it is created, updated and deleted) over many steps in shopping process.
 
@@ -28,19 +28,19 @@ Together all the business rules (such as the maintaining the invariants or how v
 > ⚠ The original description and diagram in Martin (2018 Ch 22) used the term Entity to describe any code that encapsulated business rules. Domain Driven Design defines an Entity as being an object that is defined by its identity (Evans 2003, p. 91) and also introduces Value Objects and Domain Services. We have expanded our definition of the Domain Model to include Entities (in the DDD sense), Value Objects and Domain Services. What Martin calls Entities we are calling Domain Model.
 
 ## Use Cases
-A **Use Case** is a widely overloaded term, but has a specific meaning when discussing clean architecture.
+A **Use Case** is a widely overloaded term, but has a specific meaning when discussing Clean Architecture.
 
 A Use Case is a set of actions that provide some value for one of the driving actors of the software product.
 
 Recall that in Ports and Adapters we described the application code as having a driving port (called by technology) and one or more driven ports (called by the application code).
 
-In clean architecture, a Use Case is implemented in a class that provides and implements one interface for the driving port and requires and uses 0..* driven interfaces. The use case class encapsulates all the behaviour required for a single use case for one driving actor in one software product.
+In clean architecture, a Use Case is implemented in a class that provides and implements one interface for the driving port and requires and uses 0..* interfaces for the driven ports. The use case class encapsulates all the behaviour required for a single use case for one driving actor in one software product.
 
-For example, we would write different Use Case components that to create a Basket and update a Basket. Both use cases would use the same Entities and DomainServices, but goals of the driving actors are different, and the inputs and outputs for the Use Case would be different. For example its likely that the "Create Basket" Use Case would take a CustomerId as an input and return a BasketId, whereas the "Update Basket" use case would take a BasketId as inputs.
+For example, we would write different Use Case components that to create a Basket and update a Basket. Both use cases would use the same Entities and Domain Services, but goals of the driving actors are different, and the inputs and outputs for the Use Case would be different. For example its likely that the "Create Basket" Use Case would take a CustomerId as an input and return a BasketId, whereas the "Update Basket" use case would take a BasketId as inputs.
 
-In fact the provided and required interfaces for Use Case classes often use their immutable types for inputs and outputs which are specific to the Use Case.
+Use case class should define its own input or output types for its provided or required interface. If we are using Java, custom input and output types are often implemented as immutable `record` classes. These custom types being passed in and out of the use case class are often referred to as **Parameter Objects**  or **Data Transfer Objects (DTOs)**.
 
-This makes every use case class independent of other use case class, and avoids the coupling that would occur if we used the same input or output types across multiple use cases. If we are using Java, custom input and output types are often implemented as immutable `record` classes. These custom types being passed in and out of the use case class are often referred to as **Parameter Objects**  or **Data Transfer Objects (DTOs)**.
+Every use case class should be independent of every other use case class, and input and output types are not shared between uses cases.
 
 ## The relationship between Domain Model and Use Cases
 
@@ -53,7 +53,9 @@ The split between Domain Model and Use Cases has several benefits:
 
 ## Interface Adapters, Frameworks and Drivers
 
-As with Ports and Adapters, what Clean ArchitectureMartin (2018 Ch 22) calls **Interface Adapters** are the adapters that convert between the requirements of the Use Case component and the requirements of the frameworks and drivers. Frameworks are typically UI frameworks (include Web frameworks), drivers are typically database drivers such as JDBC or JPA, or other drivers for other technologies such as messaging systems.
+Martin (2018 Ch 22) describes **Interface Adapters** as the adapters that convert between the requirements of the Use Case component and the requirements of the frameworks and drivers. Frameworks are typically UI frameworks (include Web frameworks), drivers are typically database drivers such as JDBC or JPA, or other drivers for other technologies such as messaging systems.
+
+> In Ports and Adapter architecture, these would be called driving or driven adapters.
 
 ## Example implementation
 
@@ -129,9 +131,6 @@ public interface Required {
 }
 
 public interface Provided {
-    static Provided create(Required required) {
-        return new UseCase(required);
-    }
     double calculate(String countryCode, double weight);
 }
 
@@ -212,24 +211,24 @@ The database adapter classes in the `infrastructure.driven` package implements t
 ```mermaid
 classDiagram
     direction LR
-    class DrivingAdapter{
+class DrivingAdapter{
     }
 
-    class UseCase{
+class UseCase{
     }
 
-    class DomainModel{
+class DomainModel{
     }
 
-    class DrivenAdapter{
+class DrivenAdapter{
     }
 
-    DrivingAdapter ..> UseCase
-    UseCase ..> DomainModel
-    UseCase <.. DrivenAdapter
+DrivingAdapter ..> UseCase
+UseCase ..> DomainModel
+UseCase <.. DrivenAdapter
 ```
 
-Both the driving and driven adapters (the outside) depend on the use case, and the use case depends on the domain model. Neither use case nor domain model depend on either the driving or driven adapters. All dependencies are point inwards, from the outside to the inside.
+Both the driving and driven adapters (the outside) depend on the use case's provided and required interfaces, and the use case depends on the domain model. Neither use case nor domain model depend on either the driving or driven adapters. All dependencies are point inwards, from the outside to the inside.
 
 ## Request and Response Objects
 
