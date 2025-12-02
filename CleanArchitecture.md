@@ -238,11 +238,11 @@ Taking our example of calculating shipping costs, we could define a Request obje
 
 ```Java
 
-public class CalculateShippingRequest {
+public class Request {
     private final String countryCode;
     private final double weight;
 
-    public CalculateShippingRequest(String countryCode, double weight) {
+    public Request(String countryCode, double weight) {
 
         if (countryCode == null || countryCode.isBlank()) {
             throw new IllegalArgumentException("countryCode must not be null or blank");
@@ -265,7 +265,7 @@ public class CalculateShippingRequest {
 
 }
 
-public class CalculateShippingResponse {
+public class Response {
 
     private final String countryCode;
     private final double weight;
@@ -274,11 +274,11 @@ public class CalculateShippingResponse {
 
 
     //Package private  constructor that uses the request object
-    CalculateShippingResponse(CalculateShippingRequest request, String regionCode, double cost) {
+    Response(Request request, String regionCode, double cost) {
         this(request.getCountryCode(), request.getWeight(), regionCode, cost);
     }
 
-    public CalculateShippingResponse(String countryCode, double weight, String regionCode, double cost) {
+    public Response(String countryCode, double weight, String regionCode, double cost) {
         this.countryCode = countryCode;
         this.weight = weight;
         this.regionCode = regionCode;
@@ -305,11 +305,9 @@ public class CalculateShippingResponse {
 
 public interface Provided {
 
-    CalculateShippingResponse handle(CalculateShippingRequest request);
+    Response handle(Request request);
 }
 ```
-
-The name of the method is the same for all Use Cases, with the human-readable name of the Use Case being the name of the Request and Response classes. The structure of the Request and Response classes can be as complex as necessary passing multiple parameters and returning multiple values.
 
 > ⚠ You may see the terms "input model" and "output model" used instead of request and response objects. The word "model" conflicts with the "domain model" (meaning the entities, value objects and services modelling the business domain) and so we will use request and response to mean the input and output of a Use Case.
 
@@ -319,11 +317,11 @@ We can now validate the inputs to the use case in the Request constructor, so th
 
 This places the responsibility for validating the inputs to the Request object in the Request class itself, rather than in the Use Case implementation and the Use Case implementation takes responsibility for validating the business rules using the domain model or queries to the database (only the Use Case implementation has access to the domain model in this architecture).
 
-For example, the `CalculateShippingRequest` class validates that the country code is not null or blank and that the weight is greater than zero. If the validation fails, an `IllegalArgumentException` is thrown.
+For example, the `Request` class validates that the country code is not null or blank and that the weight is greater than zero. If the validation fails, an `IllegalArgumentException` is thrown.
 
 ```Java
 
-public CalculateShippingRequest(String countryCode, double weight) {
+public Request(String countryCode, double weight) {
 
     if (countryCode == null || countryCode.isBlank()) {
         throw new IllegalArgumentException("countryCode must not be null or blank");
@@ -377,7 +375,7 @@ DTOs are ideal for moving data between the packages.
 DTO style classes are common enough that Java has a special class type called a `record` to make them easier to implement. Introduced in Java 16, a record class is a special class that acts as “transparent carriers for immutable data”.
 
 ```Java
-public record CalculateShippingRequest(String countryCode, double weight) {
+public record Request(String countryCode, double weight) {
 }
 ```
 From this declaration, the Java compiler automatically creates an implicitly final class with
@@ -423,8 +421,8 @@ public class CalculateShippingUseCaseDecorator implements applicationcode.usecas
 
 
     @Override
-    public CalculateShippingResponse handle(CalculateShippingRequest request) {
-        CalculateShippingResponse response = decoratee.handle(request);
+    public Response handle(Request request) {
+        Response response = decoratee.handle(request);
         totalCost+= response.getCost();
         return response;
     }
@@ -489,7 +487,7 @@ On the interface provided by the use case, we are using request and response obj
 
 ```Java
 public interface Provided {
-     CalculateShippingResponse handle(CalculateShippingRequest request);
+     Response handle(Request request);
 }
 ```
 On the interface required by the use case, we are using a request parameter and a response objects (ShippingCost) to cross the interface boundary (i.e. pass data out and back into the use case from the driven adapter).
